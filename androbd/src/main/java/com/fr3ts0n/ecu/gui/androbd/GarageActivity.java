@@ -15,11 +15,12 @@ public final class GarageActivity extends Activity {
     private static final int BG=0xff0b1420, PANEL=0xff152335, EDGE=0xff2a4055;
     private static final int INK=0xfff3f7fc, MUTED=0xff9fb0c4, CYAN=0xff20d4f0;
     private static final String[] TABS={"Garage","Connection","Resources","About"};
-    private static final String[] IDS={"workspace_garage","workspace_connection","workspace_resources","workspace_about"};
     private android.content.SharedPreferences prefs;
     private TextView profile;
     private int selected;
     private boolean wide;
+    private android.window.OnBackInvokedCallback tabBackCallback;
+    private boolean backRegistered;
     String[] brands={"Generic OBD-II","Audi","BAIC","BMW","BYD","Changan","Chery","Chevrolet","Denza","Dongfeng","Exeed","FAW","Ford","Foton","GAC","Geely","GWM","Haval","Honda","Hongqi","Hyundai","Isuzu","JAC","Jaecoo","Jaguar","Jeep","Jetour","JMC","Kia","Land Rover","Leapmotor","Lexus","Li Auto","Lynk & Co","Maxus","Mazda","Mercedes-Benz","MG","MINI","Mitsubishi","Neta","NIO","Nissan","Omoda","Opel","Peugeot","Polestar","Porsche","Proton","Renault","Roewe","SEAT","Seres","Skoda","Smart","Subaru","Suzuki","Tank","Tata","Tesla","Toyota","Volkswagen","Volvo","Voyah","Wey","Wuling","XPeng","Zeekr"};
 
     @Override public void onCreate(Bundle state) {
@@ -32,6 +33,7 @@ public final class GarageActivity extends Activity {
             getWindow().setNavigationBarColor(BG);
             getWindow().getDecorView().setSystemUiVisibility(0);
         }
+        if(Build.VERSION.SDK_INT>=33) tabBackCallback=()->{selected=0;render();};
         render();
     }
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -41,7 +43,18 @@ public final class GarageActivity extends Activity {
     @Override public void onBackPressed() {
         if(selected!=0){selected=0;render();} else super.onBackPressed();
     }
+    @Override protected void onDestroy() {
+        if(Build.VERSION.SDK_INT>=33 && backRegistered)
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(tabBackCallback);
+        super.onDestroy();
+    }
     private void render() {
+        if(Build.VERSION.SDK_INT>=33) {
+            if(backRegistered) getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(tabBackCallback);
+            backRegistered=selected!=0;
+            if(backRegistered) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,tabBackCallback);
+        }
         profile=null;
         wide=getResources().getConfiguration().screenWidthDp>=840
             && getResources().getConfiguration().fontScale<=1.3f;
