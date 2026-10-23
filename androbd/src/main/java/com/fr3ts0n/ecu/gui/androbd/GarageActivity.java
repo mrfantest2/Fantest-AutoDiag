@@ -17,7 +17,10 @@ public final class GarageActivity extends Activity {
     private static final String[] TABS={"Garage","Connection","Resources","About"};
     private android.content.SharedPreferences prefs;
     private TextView profile;
-    private TextView adapterStatus;
+    private TextView adapterStatus, railStatus;
+    private final BroadcastReceiver usbPresence = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) { refreshUsbPresence(); }
+    };
     private int selected;
     private boolean wide;
     private android.window.OnBackInvokedCallback tabBackCallback;
@@ -37,7 +40,23 @@ public final class GarageActivity extends Activity {
         if(Build.VERSION.SDK_INT>=33) tabBackCallback=()->{selected=0;render();};
         render();
     }
-    @Override protected void onResume(){super.onResume();if(adapterStatus!=null)adapterStatus.setText(com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.summary(this));}
+    @Override protected void onResume() {
+        super.onResume();
+        IntentFilter filter=new IntentFilter(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED);
+        filter.addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_DETACHED);
+        if(Build.VERSION.SDK_INT>=33) registerReceiver(usbPresence,filter,Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(usbPresence,filter);
+        refreshUsbPresence();
+    }
+    @Override protected void onPause() {
+        unregisterReceiver(usbPresence);
+        super.onPause();
+    }
+    private void refreshUsbPresence() {
+        String status=com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.summary(this);
+        if(adapterStatus!=null) adapterStatus.setText(status);
+        if(railStatus!=null) railStatus.setText("ADAPTER\n"+status);
+    }
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putInt("selected",selected);
         super.onSaveInstanceState(state);
@@ -57,7 +76,7 @@ public final class GarageActivity extends Activity {
             if(backRegistered) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,tabBackCallback);
         }
-        profile=null;adapterStatus=null;
+        profile=null;adapterStatus=null;railStatus=null;
         wide=getResources().getConfiguration().screenWidthDp>=840
             && getResources().getConfiguration().fontScale<=1.3f;
         LinearLayout root=column();
@@ -84,7 +103,8 @@ public final class GarageActivity extends Activity {
             spacer(rail,24);
             for(int i=0;i<TABS.length;i++) addNavigation(rail,i,false);
             spacer(rail,24);
-            rail.addView(label("ADAPTER\n"+com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.summary(this),13,MUTED,false));
+            railStatus=label("ADAPTER\n"+com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.summary(this),13,MUTED,false);
+            rail.addView(railStatus);
             railScroll.addView(rail);
             body.addView(railScroll,new LinearLayout.LayoutParams(dp(184),-1));
         }
