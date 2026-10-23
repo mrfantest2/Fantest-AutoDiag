@@ -61,7 +61,8 @@ public class BridgeService extends Service {
  if(control.getInterfaceClass()!=2||data.getInterfaceClass()!=10)throw new IOException("Not expected CDC ACM");
  for(int n=0;n<data.getEndpointCount();n++){UsbEndpoint ep=data.getEndpoint(n);if(ep.getType()==2){if(ep.getDirection()==128)epIn=ep;else epOut=ep;}}
  if(epIn==null||epOut==null)throw new IOException("Missing bulk endpoints");
- try{if(Native.connect(-1,0)!=-9)throw new IOException("Restoration helper sanity check failed");}catch(UnsatisfiedLinkError e){throw new IOException("Driver restoration helper unavailable; refusing USB claim",e);}\n restoreDriver=driverWasBound(d);conn=um.openDevice(d);if(conn==null)throw new IOException("openDevice returned null");
+ try{if(Native.connect(-1,0)!=-9)throw new IOException("Restoration helper sanity check failed");}catch(UnsatisfiedLinkError e){throw new IOException("Driver restoration helper unavailable; refusing USB claim",e);}
+ restoreDriver=driverWasBound(d);conn=um.openDevice(d);if(conn==null)throw new IOException("openDevice returned null");
  log("OPEN "+d.getDeviceName()+" permission=true");
  claimControl=conn.claimInterface(control,false);log("Control non-forced claim="+claimControl);
  if(!claimControl){claimControl=conn.claimInterface(control,true);log("Control forced claim="+claimControl);}
