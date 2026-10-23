@@ -140,9 +140,8 @@ class ObdItemAdapter extends ArrayAdapter<Object>
     Collection getPreferredItems(PvList pvs)
     {
         // filter PVs with preference selections
-        Set<String> pidsToShow = prefs.getStringSet(SettingsActivity.KEY_DATA_ITEMS,
-                                                    (Set<String>) pvs.keySet());
-        return getMatchingItems(pvs, pidsToShow);
+        Set<?> pidsToShow = prefs.getStringSet(SettingsActivity.KEY_DATA_ITEMS, null);
+        return getMatchingItems(pvs, pidsToShow == null ? pvs.keySet() : pidsToShow);
     }
 
     /**
@@ -152,10 +151,10 @@ class ObdItemAdapter extends ArrayAdapter<Object>
      * @param pidsToShow Set of keys to be used as filter
      * @return Set of filtered data items
      */
-    private Collection<Object> getMatchingItems(PvList pvs, Set<String> pidsToShow)
+    static Collection<Object> getMatchingItems(PvList pvs, Set<?> pidsToShow)
     {
         HashSet<Object> filtered = new HashSet<>();
-        for (String key : pidsToShow)
+        for (Object key : pidsToShow)
         {
             IndexedProcessVar pv = (IndexedProcessVar) pvs.get(key);
             if (pv != null)
