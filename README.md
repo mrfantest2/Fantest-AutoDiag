@@ -1,17 +1,20 @@
 # Fantest AutoDiag
 
-Android diagnostic workspace based on AndrOBD V2.7.10 (GPL-3.0). Package: `win.fantest.autodiag`; engineering preview 0.1.0-core.
+Android diagnostic workspace based on AndrOBD V2.7.10 (GPL-3.0). Package `win.fantest.autodiag`; current engineering preview **0.2.0-workspace**.
 
-The committed core includes standard OBD diagnostics, live data/graphs, DTCs, freeze frames, readiness, logging and upstream standard code clearing/control support. Brand profiles and research references do not establish manufacturer-specific coverage. Coding/flashing are not implemented; live-vehicle reads and writes remain unverified.
+The native workspace adapts between phone bottom navigation and tablet/Steam Deck sidebar with two-column Garage. Garage, Connection, Resources and About are working shell destinations; the original scanner handles standard OBD reading, graphs, codes, readiness, freeze frames and recordings. The approved integrated Scan/Live/Reports design remains subsequent scope.
 
-Verified code checkpoint: `1cfd509655216ad539b4b5cfb02ddb72e7396569`, 121 JVM tests passing, installed/opened on Steam Deck Android 13. S25 APK/source were staged in Downloads; installation not verified. Original TOPDON model remains unidentified and its USB connection returned no ELM identity.
+Validated compiled code checkpoint: `5bc49e1a41de8b2bded6b9f6b3f5882bb246cfc4`. Installed on Deck Android13 and S25 Android17, with 13 workspace checks on each device and 121 JVM tests passing. Modern Back-navigation issue reproduced and fixed. A short navigation sample recorded performance outliers; sustained smoothness is not cleared.
 
-- [Build and verification evidence](docs/RELEASE-VERIFICATION.md)
+No live vehicle read/write or enhanced manufacturer compatibility is claimed. Chinese/global brand profiles are metadata. Coding/flashing are not implemented. Original TOPDON USB transport/model remains unresolved.
+
+- [Approved phone/tablet design and original mockups](docs/design/APP-VISUAL-DIRECTION.md)
+- [Current verification and real screenshots](docs/qa/2026-10-24-workspace-checkpoint.md)
 - [Primary resource research](docs/RESOURCE-REVIEW.md)
-- [Requested live pipeline inspection contract](docs/PIPELINE-CONTRACT.md)
+- [Live pipeline inspection contract](docs/PIPELINE-CONTRACT.md)
 - [Changes and licence](FANTEST-CHANGES.md)
 
-The upstream README and attribution follow. Inherited CI is disabled pending validation; no scheduled AI cycle was started by repository creation.
+Original upstream README and attribution follow. Inherited GitHub Actions remain disabled; no scheduled AI cycle was started.
 
 ---
 

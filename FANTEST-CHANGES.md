@@ -1,1 +1,4 @@
 Fantest AutoDiag 0.1.0-core, derived from AndrOBD V2.7.10 by fr3ts0n and contributors, GPL-3.0. Vehicle workspace, profile storage, references and separate package added. Upstream protocol engine retained. Full corresponding source included. Manufacturer-specific coding/flashing and live vehicle compatibility are not implemented or verified in this core.
+
+
+0.2.0-workspace: documented original phone/tablet concepts; native adaptive shell; modern Android tab Back callback; unchanged scanner engine/profile keys. See docs/qa/2026-10-24-workspace-checkpoint.md for tested code, UI checks and open performance/hardware work.
