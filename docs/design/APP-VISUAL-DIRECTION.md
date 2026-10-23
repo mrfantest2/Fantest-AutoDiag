@@ -14,3 +14,10 @@ Responsive Garage, Connection, Resources and About shell. Sidebar and two-column
 Default connection status unverified. Starting the scanner/bridge does not prove connectivity. Chinese/global brand profiles do not establish enhanced coverage. Live reads/writes, coding and flashing remain unverified/unavailable. No new vehicle command paths.
 ## Verification
 Check every new tab/action, profile save/cancel and restart, launch/back paths, compact/wide portrait/landscape, system insets, large fonts and bounds. Record S25/Deck evidence separately. Screenshot inspection cannot establish frame-time performance.
+
+## Original visual references
+These images are concept mockups with demo data, not implemented product screenshots.
+
+![Phone direction](images/phone-direction.png)
+
+![Tablet landscape direction](images/tablet-direction.png)
