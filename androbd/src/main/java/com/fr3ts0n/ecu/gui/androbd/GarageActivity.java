@@ -17,6 +17,7 @@ public final class GarageActivity extends Activity {
     private static final String[] TABS={"Garage","Connection","Resources","About"};
     private android.content.SharedPreferences prefs;
     private TextView profile;
+    private TextView adapterStatus;
     private int selected;
     private boolean wide;
     private android.window.OnBackInvokedCallback tabBackCallback;
@@ -36,6 +37,7 @@ public final class GarageActivity extends Activity {
         if(Build.VERSION.SDK_INT>=33) tabBackCallback=()->{selected=0;render();};
         render();
     }
+    @Override protected void onResume(){super.onResume();if(adapterStatus!=null)adapterStatus.setText(com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.summary(this));}
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putInt("selected",selected);
         super.onSaveInstanceState(state);
@@ -55,7 +57,7 @@ public final class GarageActivity extends Activity {
             if(backRegistered) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,tabBackCallback);
         }
-        profile=null;
+        profile=null;adapterStatus=null;
         wide=getResources().getConfiguration().screenWidthDp>=840
             && getResources().getConfiguration().fontScale<=1.3f;
         LinearLayout root=column();
@@ -73,7 +75,7 @@ public final class GarageActivity extends Activity {
         LinearLayout body=row();
         root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         if(wide) {
-            ScrollView railScroll=new ScrollView(this);
+            ScrollView railScroll=new ScrollView(this);railScroll.setFillViewport(true);
             LinearLayout rail=column();
             rail.setPadding(dp(12),dp(24),dp(12),dp(16));
             rail.setBackgroundColor(0xff101d2b);
@@ -82,7 +84,7 @@ public final class GarageActivity extends Activity {
             spacer(rail,24);
             for(int i=0;i<TABS.length;i++) addNavigation(rail,i,false);
             spacer(rail,24);
-            rail.addView(label("CONNECTION\nUnverified",13,MUTED,false));
+            rail.addView(label("ADAPTER\n"+com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.summary(this),13,MUTED,false));
             railScroll.addView(rail);
             body.addView(railScroll,new LinearLayout.LayoutParams(dp(184),-1));
         }
@@ -94,8 +96,8 @@ public final class GarageActivity extends Activity {
         scroll.addView(page);
         body.addView(scroll,new LinearLayout.LayoutParams(0,-1,1));
         page.addView(label("FANTEST / AUTODIAG",12,CYAN,true));
-        page.addView(label(TABS[selected].equals("Garage")?"Your diagnostic workspace":TABS[selected],28,INK,true));
-        page.addView(label("0.2.0 workspace · Standard OBD core",13,MUTED,false));
+        page.addView(label(TABS[selected].equals("Garage")?"Your garage":TABS[selected],28,INK,true));
+        page.addView(label("Vehicle diagnostics · 0.3.0",13,MUTED,false));
         spacer(page,16);
         if(selected==0) garage(page);
         else if(selected==1) connection(page);
@@ -135,16 +137,19 @@ public final class GarageActivity extends Activity {
             content.addView(details,new LinearLayout.LayoutParams(-1,-2));
         }
         LinearLayout car=card(primary,"YOUR VEHICLE");
-        profile=label("",22,INK,true);car.addView(profile);refresh();
-        car.addView(label("Local profile · support is checked per vehicle",14,MUTED,false));
+        LinearLayout hero=row();
+        ImageView carIcon=new ImageView(this);carIcon.setImageResource(R.drawable.ic_workspace_car);carIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        hero.addView(carIcon,new LinearLayout.LayoutParams(dp(96),dp(64)));
+        profile=label("",21,INK,true);LinearLayout.LayoutParams heroText=new LinearLayout.LayoutParams(0,-2,1);heroText.setMargins(dp(12),0,0,0);hero.addView(profile,heroText);car.addView(hero);refresh();
+        car.addView(label("Saved on this device · compatibility checked separately",14,MUTED,false));
         addAction(car,"Choose vehicle profile",this::vehicle,false,"choose_vehicle");
         LinearLayout adapter=card(primary,"ADAPTER");
-        adapter.addView(label("Connection not verified",21,INK,true));
-        adapter.addView(label("Open connection tools to identify your adapter and supported transport.",15,MUTED,false));
+        adapterStatus=label(com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.summary(this),21,INK,true);adapter.addView(adapterStatus);
+        adapter.addView(label("USB presence is detected automatically. Protocol and vehicle connection still require verification.",15,MUTED,false));
         addAction(adapter,"Connection tools",()->{selected=1;render();},true,"open_connection");
         LinearLayout scan=card(primary,"DIAGNOSTICS");
         scan.addView(label("Read, graph and diagnose",22,INK,true));
-        scan.addView(label("Use the standard OBD scanner for live data, fault codes, readiness, freeze frames and recordings. Functions depend on your vehicle and adapter.",15,MUTED,false));
+        scan.addView(label("Live data, fault codes, readiness and recordings. Available functions depend on the vehicle and adapter.",15,MUTED,false));
         addAction(scan,"Open diagnostic scanner",this::scanner,true,"open_scanner");
         LinearLayout support=card(details,"VEHICLE SUPPORT");
         support.addView(label("Standard OBD-II",21,INK,true));
@@ -161,7 +166,7 @@ public final class GarageActivity extends Activity {
         c.addView(label("Identify the adapter first",22,INK,true));
         c.addView(label("Select a supported connection in the scanner. A saved profile or an open app does not establish a diagnostic connection.",16,MUTED,false));
         addAction(c,"Open diagnostic scanner",this::scanner,true,"connection_scanner");
-        addAction(c,"TOPDON USB diagnostics",this::bridge,false,"open_usb_bridge");
+        addAction(c,"Built-in USB diagnostics",this::bridge,false,"open_usb_bridge");
         LinearLayout evidence=card(page,"TOPDON CHECKPOINT · STEAM DECK");
         evidence.addView(label("USB interface claim and restoration passed in earlier diagnostics. The adapter returned no ELM identity at four baud rates. USB enumeration alone does not establish diagnostic compatibility.",16,MUTED,false));
         evidence.addView(label("Live vehicle reads / writes: not verified",16,0xffffc857,true));
@@ -187,15 +192,7 @@ public final class GarageActivity extends Activity {
     }
     private void scanner(){startActivity(new Intent(this,MainActivity.class));}
     private void bridge(){
-        try {
-            Intent i=new Intent();
-            i.setClassName("win.fantest.obdbridge","win.fantest.obdbridge.MainActivity");
-            startActivity(i);
-        } catch(Exception e) {
-            new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle("USB diagnostics").setMessage("Fantest OBD Bridge is not installed or cannot be opened.")
-                .setPositiveButton("OK",null).show();
-        }
+        startActivity(new Intent(this,com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.class));
     }
     private int dp(int x){return (int)(x*getResources().getDisplayMetrics().density+.5f);}
     private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
@@ -229,8 +226,11 @@ public final class GarageActivity extends Activity {
     }
     private void spacer(LinearLayout c,int height){View v=new View(this);c.addView(v,new LinearLayout.LayoutParams(1,dp(height)));}
     private void refresh(){
-        if(profile!=null)profile.setText(prefs.getString("make","Generic OBD-II")+"\n"
-            +prefs.getString("model","Choose model / engine")+" "+prefs.getString("year",""));
+        if(profile!=null){
+            String make=prefs.getString("make","Generic OBD-II"),model=prefs.getString("model","");
+            profile.setText((make.trim().isEmpty()?"Generic OBD-II":make)+"\n"
+                +(model.trim().isEmpty()?"Choose model / engine":model)+" "+prefs.getString("year",""));
+        }
     }
      void vehicle(){LinearLayout f=new LinearLayout(this);f.setOrientation(1);f.setPadding(dp(20),0,dp(20),0);
   AutoCompleteTextView make=new AutoCompleteTextView(this);make.setHint("Brand");make.setText(prefs.getString("make","Generic OBD-II"));make.setThreshold(0);make.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,brands));make.setOnClickListener(v->make.showDropDown());make.setTextColor(INK);make.setHintTextColor(MUTED);f.addView(make);

@@ -32,7 +32,7 @@
     <!-- Required for foreground service of type connectedDevice (API 34+) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
 
-    <queries><package android:name="win.fantest.obdbridge" /></queries>
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <application
         android:allowBackup="true"
         android:description="@string/app_description"
@@ -107,6 +107,8 @@
         <activity android:name=".GarageActivity" android:windowSoftInputMode="adjustResize" android:exported="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
 <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
 </activity>
+        <activity android:name=".usb.UsbDiagnosticsActivity" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar" />
+        <service android:name=".usb.BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice" />
     </application>
 
 </manifest>

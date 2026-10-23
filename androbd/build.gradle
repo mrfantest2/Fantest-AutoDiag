@@ -3,6 +3,8 @@ apply plugin: 'com.android.application'
 android {
     namespace = 'com.fr3ts0n.ecu.gui.androbd'
     compileSdk 36
+    ndkVersion '27.2.12479018'
+    externalNativeBuild { ndkBuild { path file('src/main/jni/Android.mk') } }
 
     buildFeatures {
         resValues = true
@@ -12,9 +14,10 @@ android {
     defaultConfig {
         applicationId 'win.fantest.autodiag'
         minSdkVersion 26
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
         targetSdkVersion 36
-        versionCode 2
-        versionName '0.2.0-workspace'
+        versionCode 3
+        versionName '0.3.0-integrated'
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
