@@ -1,15 +1,15 @@
 # Fantest AutoDiag
 
-Android diagnostic workspace based on AndrOBD V2.7.10 (GPL-3.0). Package `win.fantest.autodiag`; current engineering preview **0.2.0-workspace**.
+Android diagnostic workspace based on AndrOBD V2.7.10 (GPL-3.0). Package `win.fantest.autodiag`; current engineering preview **0.3.0-integrated**.
 
 The native workspace adapts between phone bottom navigation and tablet/Steam Deck sidebar with two-column Garage. Garage, Connection, Resources and About are working shell destinations; the original scanner handles standard OBD reading, graphs, codes, readiness, freeze frames and recordings. The approved integrated Scan/Live/Reports design remains subsequent scope.
 
-Validated compiled code checkpoint: `5bc49e1a41de8b2bded6b9f6b3f5882bb246cfc4`. Installed on Deck Android13 and S25 Android17, with 13 workspace checks on each device and 121 JVM tests passing. Modern Back-navigation issue reproduced and fixed. A short navigation sample recorded performance outliers; sustained smoothness is not cleared.
+Validated compiled code checkpoint: `dedc26d30345bbd0b124e853da9651751b8b1817`. Steam Deck only for the current checkpoint:124JVMtests,13UIchecks and zero-payload USB claim/restoration passed. USB diagnostics and the guarded bridge are built into this APK. Native Garage visuals refined. Sustained smoothness is not cleared.
 
 No live vehicle read/write or enhanced manufacturer compatibility is claimed. Chinese/global brand profiles are metadata. Coding/flashing are not implemented. Original TOPDON USB transport/model remains unresolved.
 
 - [Approved phone/tablet design and original mockups](docs/design/APP-VISUAL-DIRECTION.md)
-- [Current verification and real screenshots](docs/qa/2026-10-24-workspace-checkpoint.md)
+- [Current verification and real screenshots](docs/qa/2026-10-24-integrated-usb-checkpoint.md)
 - [Primary resource research](docs/RESOURCE-REVIEW.md)
 - [Live pipeline inspection contract](docs/PIPELINE-CONTRACT.md)
 - [Changes and licence](FANTEST-CHANGES.md)

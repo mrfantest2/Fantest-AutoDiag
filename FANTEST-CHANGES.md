@@ -2,3 +2,6 @@ Fantest AutoDiag 0.1.0-core, derived from AndrOBD V2.7.10 by fr3ts0n and contrib
 
 
 0.2.0-workspace: documented original phone/tablet concepts; native adaptive shell; modern Android tab Back callback; unchanged scanner engine/profile keys. See docs/qa/2026-10-24-workspace-checkpoint.md for tested code, UI checks and open performance/hardware work.
+
+
+0.3.0-integrated: built-in USB permission/diagnostic UI, guarded bridge service and JNI driver restoration; refined native Garage visuals and USB presence refresh. Deck-only current QA:124JVMtests,13UIchecks, zero-payload claims and both cdc_acm bindings restored. See docs/qa/2026-10-24-integrated-usb-checkpoint.md. ELM/live vehicle/third-party compatibility remains unverified.
