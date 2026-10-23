@@ -32,6 +32,7 @@
     <!-- Required for foreground service of type connectedDevice (API 34+) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
 
+    <queries><package android:name="win.fantest.obdbridge" /></queries>
     <application
         android:allowBackup="true"
         android:description="@string/app_description"
@@ -45,7 +46,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
-                <category android:name="android.intent.category.LAUNCHER" />
+
             </intent-filter>
             <intent-filter>
                 <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
@@ -103,6 +104,9 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths"/>
         </provider>
+        <activity android:name=".GarageActivity" android:exported="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+<intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+</activity>
     </application>
 
 </manifest>
