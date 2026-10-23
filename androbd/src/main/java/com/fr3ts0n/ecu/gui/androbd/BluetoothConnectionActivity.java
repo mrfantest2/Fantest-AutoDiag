@@ -66,6 +66,8 @@ public final class BluetoothConnectionActivity extends Activity {
         if(!state.getText().toString().equals(message))state.setText(message);
         permission.setEnabled(!allowed);permission.setText(allowed?"Bluetooth access granted":"Grant Bluetooth access");
         classic.setEnabled(ready);ble.setEnabled(ready&&getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE));
+        classic.setAlpha(classic.isEnabled()?1f:.45f);ble.setAlpha(ble.isEnabled()?1f:.45f);
+        permission.setAlpha(permission.isEnabled()?1f:.65f);
     }
     private void scanner(String medium){
         update();if(!("BLE".equals(medium)?ble:classic).isEnabled())return;
