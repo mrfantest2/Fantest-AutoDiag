@@ -17,167 +17,69 @@
  */
 
 package com.fr3ts0n.ecu.gui.androbd;
-
 import android.Manifest;
-import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothDevice;
-import android.content.Context;
-import android.content.Intent;
+import android.bluetooth.*;
+import android.content.*;
 import android.content.pm.PackageManager;
-import android.os.Build;
-import android.os.Bundle;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.AdapterView.OnItemClickListener;
-import android.widget.ArrayAdapter;
-import android.widget.ListView;
-import android.widget.TextView;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.core.app.ActivityCompat;
-
-import java.util.ArrayList;
-import java.util.Set;
-import java.util.logging.Level;
+import android.os.*;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
 import java.util.logging.Logger;
 
-/**
- * This Activity appears as a dialog. It lists any paired devices and
- * devices detected in the area after discovery. When a device is chosen
- * by the user, the MAC address of the device is sent back to the parent
- * Activity in the result Intent.
- */
-public class BtDeviceListActivity extends Activity
-{
-	// Debugging
-	static final String TAG = BtDeviceListActivity.class.getSimpleName();
-	protected static final Logger log = Logger.getLogger(TAG);
-	
-	// Return Intent extra
-	public static final String EXTRA_DEVICE_ADDRESS = "device_address";
-
-	// Member fields
-	protected BluetoothAdapter mBtAdapter;
-	protected ArrayAdapter<BluetoothDevice> mBtDevices;
-
-	@Override
-	protected void onCreate(Bundle savedInstanceState)
-	{
-		setTheme(MainActivity.nightMode ? R.style.AppTheme_Dark : R.style.AppTheme);
-		super.onCreate(savedInstanceState);
-
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-			ArrayList<String> missingPermissions = new ArrayList<>();
-			if (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) {
-				missingPermissions.add(Manifest.permission.BLUETOOTH_SCAN);
-			}
-			if (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-				missingPermissions.add(Manifest.permission.BLUETOOTH_CONNECT);
-			}
-			if (!missingPermissions.isEmpty()) {
-				ActivityCompat.requestPermissions(this, missingPermissions.toArray(new String[0]), 1);
-			}
-		}
-
-		// Set result CANCELED in case the user backs out
-		setResult(Activity.RESULT_CANCELED);
-		// Setup the window
-		setContentView(R.layout.device_list);
-		
-		// Get the local Bluetooth adapter
-		mBtAdapter = BluetoothAdapter.getDefaultAdapter();
-		stopDeviceScan();
-
-		mBtDevices =
-			new ArrayAdapter<BluetoothDevice>(this, R.layout.device_name){
-				final LayoutInflater mInflater =
-						(LayoutInflater)getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-				@SuppressLint("MissingPermission")
-                @NonNull
-				@Override
-				public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-					TextView tv;
-					BluetoothDevice dev = getItem(position);
-					if (convertView != null) {
-						tv = (TextView) convertView;
-					} else {
-						tv = (TextView)mInflater.inflate(R.layout.device_name,
-														 parent,
-											 false);
-					}
-					tv.setText(String.format("%s\n%s", dev.getName(), dev.getAddress()));
-					return tv;
-				}
-			};
-		
-		// Find and set up the ListView for paired devices
-		ListView pairedListView = findViewById(R.id.list);
-		pairedListView.setAdapter(mBtDevices);
-		// set up list selection handlers
-		pairedListView.setOnItemClickListener(mDeviceClickListener);
-	}
-
-	@Override
-	protected void onStart() {
-		super.onStart();
-		startDeviceScan();
-	}
-
-	@Override
-	protected void onStop() {
-		super.onStop();
-		stopDeviceScan();
-	}
-
-	protected void addDevice(BluetoothDevice device) {
-		if (mBtDevices.getPosition(device) < 0) {
-			mBtDevices.add(device);
-		}
-	}
-
-	@SuppressLint("MissingPermission") // permission is checked before
-	protected void startDeviceScan() {
-		if(mBtAdapter != null && mBtAdapter.isEnabled())
-		{
-			// Get a set of currently paired devices
-			Set<BluetoothDevice> pairedDevices = mBtAdapter.getBondedDevices();
-
-			for (BluetoothDevice device : pairedDevices)
-			{
-				addDevice(device);
-			}
-		}
-	}
-
-	@SuppressLint("MissingPermission") // permission is checked before
-	protected void stopDeviceScan() {
-			// Cancel discovery because it's costly and we're about to connect
-			mBtAdapter.cancelDiscovery();
-	}
-
-	// The on-click listener for all devices in the ListViews
-	private final OnItemClickListener mDeviceClickListener = new OnItemClickListener()
-	{
-		public void onItemClick(AdapterView<?> av, View v, int position, long id)
-		{
-			// Get the device MAC address, which is the last 17 chars in the View
-			//String address = "00:0D:18:A0:4E:35"; //FORCE OBD MAC Address
-			BluetoothDevice currDev = (BluetoothDevice)av.getItemAtPosition(position);
-			String address = currDev.getAddress();
-
-			// Create the result Intent and include the MAC address
-			Intent intent = new Intent();
-			intent.putExtra(EXTRA_DEVICE_ADDRESS, address);
-
-			// Set result and finish this Activity
-			setResult(Activity.RESULT_OK, intent);
-			log.log(Level.FINE, "Sending Result...");
-			finish();
-		}
-	};
+/** Paired Classic picker, shared permission and lifecycle handling for BLE. */
+public class BtDeviceListActivity extends Activity {
+ protected static final Logger log=Logger.getLogger(BtDeviceListActivity.class.getSimpleName());
+ public static final String EXTRA_DEVICE_ADDRESS="device_address";
+ protected BluetoothAdapter mBtAdapter;
+ protected ArrayAdapter<BluetoothDevice> mBtDevices;
+ private TextView empty;
+ private boolean started,requested;
+ @Override protected void onCreate(Bundle saved) {
+  setTheme(MainActivity.nightMode?R.style.AppTheme_Dark:R.style.AppTheme);super.onCreate(saved);
+  setResult(RESULT_CANCELED);mBtAdapter=BluetoothAdapter.getDefaultAdapter();
+  LinearLayout root=new LinearLayout(this);root.setOrientation(1);setContentView(root);
+  TextView help=new TextView(this);help.setText(this instanceof BleDeviceListActivity?"Select a compatible BLE serial adapter. Back cancels without connecting.":"Select a paired ELM327 Classic adapter. Pair new adapters in Android Bluetooth settings. Back cancels without connecting.");help.setPadding(16,16,16,16);root.addView(help);
+  ListView list=new ListView(this);root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+  empty=new TextView(this);empty.setPadding(16,16,16,16);empty.setText("No paired adapters. Pair an OBD adapter in Android Bluetooth settings.");root.addView(empty);list.setEmptyView(empty);
+  mBtDevices=new ArrayAdapter<BluetoothDevice>(this,R.layout.device_name){
+   @Override public View getView(int position,View convert,ViewGroup parent){
+    TextView view=convert instanceof TextView?(TextView)convert:(TextView)getLayoutInflater().inflate(R.layout.device_name,parent,false);
+    BluetoothDevice dev=getItem(position);String name="Bluetooth device";
+    try{if(hasBluetoothPermissions()&&dev.getName()!=null)name=dev.getName();}catch(SecurityException ignored){}
+    view.setText(name+"\n"+dev.getAddress());view.setMinHeight((int)(64*getResources().getDisplayMetrics().density));return view;
+   }
+  };
+  list.setAdapter(mBtDevices);
+  list.setOnItemClickListener((parent,view,position,id)->{
+   if(!hasBluetoothPermissions()){showStatus("Bluetooth access required. Reopen after granting permission.");return;}
+   BluetoothDevice device=mBtDevices.getItem(position);
+   setResult(RESULT_OK,new Intent().putExtra(EXTRA_DEVICE_ADDRESS,device.getAddress()));finish();
+  });
+ }
+ protected boolean hasBluetoothPermissions(){
+  if(Build.VERSION.SDK_INT>=31)return checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)==PackageManager.PERMISSION_GRANTED&&checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)==PackageManager.PERMISSION_GRANTED;
+  return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED;
+ }
+ @Override protected void onStart(){super.onStart();started=true;
+  if(hasBluetoothPermissions())startDeviceScan();
+  else if(!requested){requested=true;requestPermissions(Build.VERSION.SDK_INT>=31?new String[]{Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT}:new String[]{Manifest.permission.ACCESS_FINE_LOCATION},1);}
+ }
+ @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){super.onRequestPermissionsResult(code,names,results);if(code==1){if(started&&hasBluetoothPermissions())startDeviceScan();else showStatus("Bluetooth access denied. Grant permission in app settings, then reopen.");}}
+ @Override protected void onStop(){started=false;stopDeviceScan();super.onStop();}
+ protected void showStatus(String text){empty.setText(text);}
+ protected boolean radioReady(){
+  if(!hasBluetoothPermissions()){showStatus("Bluetooth access required.");return false;}
+  try{if(mBtAdapter!=null&&mBtAdapter.isEnabled())return true;}catch(SecurityException ignored){}
+  showStatus("Bluetooth unavailable or off. Turn it on in Android settings.");return false;
+ }
+ protected void addDevice(BluetoothDevice device){if(started&&mBtDevices.getPosition(device)<0)mBtDevices.add(device);}
+ protected void startDeviceScan(){
+  if(!radioReady())return;
+  try{for(BluetoothDevice d:mBtAdapter.getBondedDevices())addDevice(d);}catch(SecurityException e){showStatus("Bluetooth permission changed. Reopen after granting access.");}
+ }
+ protected void stopDeviceScan(){
+  if(mBtAdapter!=null&&hasBluetoothPermissions())try{mBtAdapter.cancelDiscovery();}catch(SecurityException ignored){}
+ }
 }

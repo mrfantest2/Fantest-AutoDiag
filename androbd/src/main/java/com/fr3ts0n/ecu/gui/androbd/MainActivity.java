@@ -233,6 +233,7 @@ public class MainActivity extends PluginManager
      * initial state of bluetooth adapter
      */
     private static boolean initialBtStateEnabled = false;
+    private boolean manualBluetoothSelection;
     /**
      * last time of back key pressed
      */
@@ -618,6 +619,11 @@ public class MainActivity extends PluginManager
             return;
         }
 
+        String bluetoothMedium=BluetoothLaunch.requestedMedium(
+                getIntent().getStringExtra(BluetoothLaunch.EXTRA_MEDIUM));
+        manualBluetoothSelection=bluetoothMedium!=null;
+        if(manualBluetoothSelection) CommService.medium=CommService.MEDIUM.valueOf(bluetoothMedium);
+
         // override comm medium with USB connect intent
         if ("android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(getIntent().getAction()))
         {
@@ -690,14 +696,15 @@ public class MainActivity extends PluginManager
                         else
                         {
                             // last device to be auto-connected?
-                            if(istRestoreWanted(PRESELECT.LAST_DEV_ADDRESS))
+                            if(!manualBluetoothSelection && istRestoreWanted(PRESELECT.LAST_DEV_ADDRESS))
                             {
                                 // auto-connect ...
                                 setMode(MODE.ONLINE);
                             }
                             else
                             {
-                                // leave "connect" action to the user
+                                // Explicit Bluetooth route always asks for a device; never auto-connect a saved address.
+                                if(manualBluetoothSelection) setMode(MODE.ONLINE);
                             }
                         }
                     }
@@ -819,12 +826,7 @@ public class MainActivity extends PluginManager
             mCommService.stop();
         }
         
-        // if bluetooth adapter was switched OFF before ...
-        if (mBluetoothAdapter != null && !initialBtStateEnabled)
-        {
-            // ... turn it OFF again
-            mBluetoothAdapter.disable();
-        }
+        // Bluetooth radio state belongs to the user; do not disable it on scanner exit.
 
         log.info(String.format("%s %s finished",
                 getString(R.string.app_name),
@@ -1919,7 +1921,7 @@ public class MainActivity extends PluginManager
                             {
                                 // if pre-settings shall be used ...
                                 String address = prefs.getString(PRESELECT.LAST_DEV_ADDRESS.toString(), null);
-                                if (istRestoreWanted(PRESELECT.LAST_DEV_ADDRESS)
+                                if (!manualBluetoothSelection && istRestoreWanted(PRESELECT.LAST_DEV_ADDRESS)
                                         && address != null)
                                 {
                                     // ... connect with previously connected device
@@ -1945,7 +1947,7 @@ public class MainActivity extends PluginManager
                             {
                                 // if pre-settings shall be used ...
                                 String address = prefs.getString(PRESELECT.LAST_DEV_ADDRESS.toString(), null);
-                                if (istRestoreWanted(PRESELECT.LAST_DEV_ADDRESS)
+                                if (!manualBluetoothSelection && istRestoreWanted(PRESELECT.LAST_DEV_ADDRESS)
                                         && address != null)
                                 {
                                     // ... connect with previously connected device

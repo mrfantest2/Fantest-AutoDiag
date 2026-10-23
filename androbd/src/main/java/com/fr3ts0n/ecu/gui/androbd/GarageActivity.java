@@ -117,7 +117,7 @@ public final class GarageActivity extends Activity {
         body.addView(scroll,new LinearLayout.LayoutParams(0,-1,1));
         page.addView(label("FANTEST / AUTODIAG",12,CYAN,true));
         page.addView(label(TABS[selected].equals("Garage")?"Your garage":TABS[selected],28,INK,true));
-        page.addView(label("Vehicle diagnostics · 0.3.0",13,MUTED,false));
+        page.addView(label("Vehicle diagnostics · 0.4.0",13,MUTED,false));
         spacer(page,16);
         if(selected==0) garage(page);
         else if(selected==1) connection(page);
@@ -186,6 +186,7 @@ public final class GarageActivity extends Activity {
         c.addView(label("Identify the adapter first",22,INK,true));
         c.addView(label("Select a supported connection in the scanner. A saved profile or an open app does not establish a diagnostic connection.",16,MUTED,false));
         addAction(c,"Open diagnostic scanner",this::scanner,true,"connection_scanner");
+        addAction(c,"Bluetooth OBD adapters",()->startActivity(new Intent(this,BluetoothConnectionActivity.class)),true,"open_bluetooth");
         addAction(c,"Built-in USB diagnostics",this::bridge,false,"open_usb_bridge");
         LinearLayout evidence=card(page,"TOPDON CHECKPOINT · STEAM DECK");
         evidence.addView(label("USB interface claim and restoration passed in earlier diagnostics. The adapter returned no ELM identity at four baud rates. USB enumeration alone does not establish diagnostic compatibility.",16,MUTED,false));
