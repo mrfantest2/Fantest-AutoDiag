@@ -1,3 +1,20 @@
+# Fantest AutoDiag
+
+Android diagnostic workspace based on AndrOBD V2.7.10 (GPL-3.0). Package: `win.fantest.autodiag`; engineering preview 0.1.0-core.
+
+The committed core includes standard OBD diagnostics, live data/graphs, DTCs, freeze frames, readiness, logging and upstream standard code clearing/control support. Brand profiles and research references do not establish manufacturer-specific coverage. Coding/flashing are not implemented; live-vehicle reads and writes remain unverified.
+
+Verified code checkpoint: `1cfd509655216ad539b4b5cfb02ddb72e7396569`, 121 JVM tests passing, installed/opened on Steam Deck Android 13. S25 APK/source were staged in Downloads; installation not verified. Original TOPDON model remains unidentified and its USB connection returned no ELM identity.
+
+- [Build and verification evidence](docs/RELEASE-VERIFICATION.md)
+- [Primary resource research](docs/RESOURCE-REVIEW.md)
+- [Requested live pipeline inspection contract](docs/PIPELINE-CONTRACT.md)
+- [Changes and licence](FANTEST-CHANGES.md)
+
+The upstream README and attribution follow. Inherited CI is disabled pending validation; no scheduled AI cycle was started by repository creation.
+
+---
+
 ![AndrOBD](fastlane/metadata/android/en-US/images/tvBanner.png)
 
 AndrOBD allows your Android device to connect to your car's on-board diagnostics system via any ELM327 compatible OBD adapter, display various information & perform operations.
