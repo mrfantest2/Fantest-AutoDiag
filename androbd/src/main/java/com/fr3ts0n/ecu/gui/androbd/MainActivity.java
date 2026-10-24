@@ -640,6 +640,12 @@ public class MainActivity extends PluginManager
 
         pendingWorkspacePage=ScannerLaunch.requestedPage(
                 getIntent().getStringExtra(ScannerLaunch.EXTRA_PAGE));
+        if (ScannerLaunch.requiresAdapter(pendingWorkspacePage)
+                && !prefs.contains(SettingsActivity.KEY_COMM_MEDIUM)) {
+            // An unset preference maps to the legacy DEMO default; workspace scan actions
+            // should instead open a real adapter picker without writing a saved preference.
+            CommService.medium=CommService.MEDIUM.BLUETOOTH;
+        }
         if (ScannerLaunch.REPORTS.equals(pendingWorkspacePage)) {
             setMode(MODE.FILE);
             selectFileToLoad();

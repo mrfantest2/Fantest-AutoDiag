@@ -10,6 +10,13 @@ public class ScannerLaunchTest {
         assertEquals(ScannerLaunch.FAULT_CODES, ScannerLaunch.requestedPage("FAULT_CODES"));
         assertEquals(ScannerLaunch.REPORTS, ScannerLaunch.requestedPage("REPORTS"));
     }
+    @Test public void scanShortcutsRequireARealAdapterFlow() {
+        assertTrue(ScannerLaunch.requiresAdapter(ScannerLaunch.SCAN));
+        assertTrue(ScannerLaunch.requiresAdapter(ScannerLaunch.LIVE));
+        assertTrue(ScannerLaunch.requiresAdapter(ScannerLaunch.FAULT_CODES));
+        assertFalse(ScannerLaunch.requiresAdapter(ScannerLaunch.REPORTS));
+        assertFalse(ScannerLaunch.requiresAdapter(null));
+    }
     @Test public void rejectsUnknownAndWriteRoutes() {
         for (String page : new String[]{null, "CLEAR_CODES", "WRITE", "DEMO", "scan", ""}) {
             assertNull(ScannerLaunch.requestedPage(page));

@@ -16,4 +16,8 @@ public final class ScannerLaunch {
         }
         return null;
     }
+
+    public static boolean requiresAdapter(String page) {
+        return SCAN.equals(page) || LIVE.equals(page) || FAULT_CODES.equals(page);
+    }
 }
