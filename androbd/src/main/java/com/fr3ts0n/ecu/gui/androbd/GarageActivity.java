@@ -15,7 +15,7 @@ import android.widget.*;
 
 /** Native adaptive shell; all vehicle communication remains in the original scanner. */
 public final class GarageActivity extends Activity {
-    private static final int BG=0xff0b1420, PANEL=0xff152335, EDGE=0xff2a4055;
+    private static final int BG=0xff09131d, PANEL=0xff142331, EDGE=0xff2b4051;
     private static final int INK=0xfff3f7fc, MUTED=0xff9fb0c4, CYAN=0xff20d4f0;
     private static final String[] TABS={"Garage","Scan","Live data","Fault codes","Reports","Connection","Resources","About"};
     private android.content.SharedPreferences prefs;
@@ -34,6 +34,8 @@ public final class GarageActivity extends Activity {
         super.onCreate(state);
         prefs=getSharedPreferences("fantest_vehicle",0);
         selected=state==null?0:state.getInt("selected",0);
+        demo=state!=null && state.getBoolean("demo",false);
+        chartMetric=state==null?"RPM":state.getString("chartMetric","RPM");
         if(selected<0||selected>=TABS.length) selected=0;
         if(Build.VERSION.SDK_INT<35) {
             getWindow().setStatusBarColor(BG);
@@ -58,7 +60,7 @@ public final class GarageActivity extends Activity {
     private void refreshUsbPresence() {
         String status=adapterSummary();
         if(adapterStatus!=null) adapterStatus.setText(status);
-        if(railStatus!=null) railStatus.setText("ADAPTER\n"+status);
+        if(railStatus!=null) railStatus.setText(demo?"DEMO PREVIEW":"NO LIVE SESSION");
     }
     private String adapterSummary() {
         String usb=com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.summary(this);
@@ -76,6 +78,8 @@ public final class GarageActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putInt("selected",selected);
+        state.putBoolean("demo",demo);
+        state.putString("chartMetric",chartMetric);
         super.onSaveInstanceState(state);
     }
     @Override public void onBackPressed() {
@@ -86,6 +90,9 @@ public final class GarageActivity extends Activity {
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(tabBackCallback);
         super.onDestroy();
     }
+    private boolean demo;
+    private String chartMetric="RPM";
+    private static final int YELLOW=0xffffd34d;
     private void render() {
         if(Build.VERSION.SDK_INT>=33) {
             if(backRegistered) getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(tabBackCallback);
@@ -96,173 +103,231 @@ public final class GarageActivity extends Activity {
         profile=null;adapterStatus=null;railStatus=null;
         wide=getResources().getConfiguration().screenWidthDp>=840
             && getResources().getConfiguration().fontScale<=1.3f;
-        LinearLayout root=column();
-        root.setBackgroundColor(BG);
-        setContentView(root);
-        if(Build.VERSION.SDK_INT>=35) {
-            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{
-                androidx.core.graphics.Insets bars=insets.getInsets(
-                    androidx.core.view.WindowInsetsCompat.Type.systemBars());
-                v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
-                return insets;
-            });
-            root.post(()->androidx.core.view.ViewCompat.requestApplyInsets(root));
-        }
-        LinearLayout body=row();
-        root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout root=column();root.setBackgroundColor(BG);setContentView(root);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{
+            androidx.core.graphics.Insets bars=insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars()|androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+            return insets;
+        });
+        root.post(()->androidx.core.view.ViewCompat.requestApplyInsets(root));
+        LinearLayout body=row();root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         if(wide) {
-            ScrollView railScroll=new ScrollView(this);railScroll.setFillViewport(true);
-            LinearLayout rail=column();
-            rail.setPadding(dp(12),dp(24),dp(12),dp(16));
-            rail.setBackgroundColor(0xff101d2b);
-            rail.addView(label("FANTEST",23,INK,true));
-            rail.addView(label("AUTODIAG",13,CYAN,true));
-            spacer(rail,24);
-            for(int i=0;i<TABS.length;i++) addNavigation(rail,i,false);
-            spacer(rail,24);
-            railStatus=label("ADAPTER\n"+adapterSummary(),13,MUTED,false);
-            rail.addView(railStatus);
-            railScroll.addView(rail);
-            body.addView(railScroll,new LinearLayout.LayoutParams(dp(184),-1));
+            LinearLayout rail=column();rail.setPadding(dp(16),dp(26),dp(12),dp(16));rail.setBackgroundColor(0xff0e1b27);
+            TextView brand=label("FANTEST",22,INK,true);brand.setLetterSpacing(.03f);rail.addView(brand);
+            TextView name=label("A U T O D I A G",10,CYAN,true);rail.addView(name);
+            spacer(rail,28);
+            ScrollView railScroll=new ScrollView(this);LinearLayout links=column();
+            for(int i:new int[]{0,1,2,3,4,5})addNavigation(links,i,false);
+            addIconNavigation(links,"Settings","Settings",this::showMore,false);
+            railScroll.addView(links);rail.addView(railScroll,new LinearLayout.LayoutParams(-1,0,1));
+            LinearLayout status=column();status.setPadding(dp(10),dp(10),dp(10),dp(10));status.setBackground(panel(0xff122331));
+            railStatus=label(demo?"DEMO PREVIEW":"NO LIVE SESSION",10,demo?YELLOW:MUTED,true);status.addView(railStatus);
+            status.addView(label(demo?"Simulated · static samples":"Connect an OBD adapter",10,MUTED,false));rail.addView(status);
+            body.addView(rail,new LinearLayout.LayoutParams(dp(176),-1));
         }
-        ScrollView scroll=new ScrollView(this);
-        scroll.setFillViewport(true);
-        LinearLayout page=column();
-        int gutter=dp(wide?24:16);
-        page.setPadding(gutter,dp(20),gutter,dp(24));
-        scroll.addView(page);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
+        LinearLayout page=column();int gutter=dp(wide?22:16);page.setPadding(gutter,dp(wide?24:12),gutter,dp(24));scroll.addView(page);
         body.addView(scroll,new LinearLayout.LayoutParams(0,-1,1));
-        page.addView(label("FANTEST / AUTODIAG",12,CYAN,true));
-        page.addView(label(TABS[selected].equals("Garage")?"Your garage":TABS[selected],28,INK,true));
-        page.addView(label("Vehicle diagnostics · "+getString(R.string.app_version),13,MUTED,false));
-        spacer(page,16);
-        if(selected==0) garage(page);
-        else if(selected==1) scanPage(page);
-        else if(selected==2) liveDataPage(page);
-        else if(selected==3) faultCodesPage(page);
-        else if(selected==4) reportsPage(page);
-        else if(selected==5) connection(page);
-        else if(selected==6) references(page);
-        else about(page);
-        if(!wide) {
-            LinearLayout bottom=row();
-            bottom.setPadding(dp(4),dp(4),dp(4),dp(4));
-            bottom.setBackgroundColor(0xff101d2b);
-            for(int i:new int[]{0,1,4}) addNavigation(bottom,i,true);
-            Button more=action("More",this::showMore,selected==2||selected==3||selected>=5);
-            more.setContentDescription("More destinations");
-            more.setTextSize(12);more.setPadding(dp(3),dp(10),dp(3),dp(10));
-            bottom.addView(more,new LinearLayout.LayoutParams(0,-2,1));
+        header(page);
+        if(selected==0)garage(page);else if(selected==1)scanPage(page);else if(selected==2)liveDataPage(page);
+        else if(selected==3)faultCodesPage(page);else if(selected==4)reportsPage(page);else if(selected==5)connection(page);else if(selected==6)references(page);else about(page);
+        if(!wide){
+            LinearLayout bottom=row();bottom.setBackgroundColor(0xff0b1722);bottom.setPadding(dp(4),dp(4),dp(4),dp(3));
+            for(int i:new int[]{0,1,2,4})addNavigation(bottom,i,true);
             root.addView(bottom,new LinearLayout.LayoutParams(-1,-2));
         }
     }
-    private void addNavigation(LinearLayout parent,int index,boolean compact) {
-        Button b=action(TABS[index],()->{selected=index;render();},selected==index);
-        b.setContentDescription(TABS[index]);
-        b.setSelected(selected==index);
-        if(compact) {
-            b.setTextSize(12);
-            b.setPadding(dp(3),dp(10),dp(3),dp(10));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
-            lp.setMargins(dp(2),0,dp(2),0);
-            parent.addView(b,lp);
-        } else parent.addView(b,spaced());
-    }
-    private void garage(LinearLayout page) {
-        LinearLayout content=wide?row():column();
-        page.addView(content,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout primary=column(), details=column();
-        if(wide) {
-            content.addView(primary,new LinearLayout.LayoutParams(0,-2,3));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,2);
-            lp.setMargins(dp(20),0,0,0);
-            content.addView(details,lp);
-        } else {
-            content.addView(primary,new LinearLayout.LayoutParams(-1,-2));
-            content.addView(details,new LinearLayout.LayoutParams(-1,-2));
+    private void header(LinearLayout page){
+        LinearLayout top=row();top.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout title=column();
+        if(selected==0){
+            TextView brand=label("FANTEST",wide?26:24,INK,true);brand.setLetterSpacing(.02f);title.addView(brand);
+            TextView sub=label("A U T O D I A G",11,CYAN,true);title.addView(sub);
+        }else{
+            title.addView(label(selected==1?"Vehicle scan":selected==2?"Live diagnostics":TABS[selected],wide?28:23,INK,true));
+            title.addView(label(demo?"Demonstration · not vehicle data":"Standard OBD-II · no live session",12,MUTED,false));
         }
-        LinearLayout car=card(primary,"YOUR VEHICLE");
-        LinearLayout hero=row();
-        ImageView carIcon=new ImageView(this);carIcon.setImageResource(R.drawable.ic_workspace_car);carIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        hero.addView(carIcon,new LinearLayout.LayoutParams(dp(96),dp(64)));
-        profile=label("",21,INK,true);LinearLayout.LayoutParams heroText=new LinearLayout.LayoutParams(0,-2,1);heroText.setMargins(dp(12),0,0,0);hero.addView(profile,heroText);car.addView(hero);refresh();
-        car.addView(label("Saved on this device · compatibility checked separately",14,MUTED,false));
-        addAction(car,"Choose vehicle profile",this::vehicle,false,"choose_vehicle");
-        LinearLayout adapter=card(primary,"ADAPTER");
-        adapterStatus=label(adapterSummary(),18,INK,true);adapter.addView(adapterStatus);
-        adapter.addView(label("USB and Bluetooth radio state are shown separately. Radio or device discovery does not mean an adapter or vehicle is connected.",15,MUTED,false));
-        addAction(adapter,"Connection tools",()->{selected=1;render();},true,"open_connection");
-        LinearLayout scan=card(primary,"DIAGNOSTICS");
-        scan.addView(label("Read, graph and diagnose",22,INK,true));
-        scan.addView(label("Live data, fault codes, readiness and recordings. Available functions depend on the vehicle and adapter.",15,MUTED,false));
-        addAction(scan,"Open diagnostic scanner",this::scanner,true,"open_scanner");
-        LinearLayout support=card(details,"VEHICLE SUPPORT");
-        support.addView(label("Standard OBD-II",21,INK,true));
-        support.addView(label("Compatibility not yet validated\n\nABS / SRS · Not validated\nBody / EV · Not validated\nManufacturer service functions · Unavailable",15,MUTED,false));
-        LinearLayout write=card(details,"WRITE & SERVICE");
-        write.addView(label("Validated support required",20,INK,true));
-        write.addView(label("This project build is read-only. DTC clearing, actuator tests, coding and firmware writing are disabled. Manufacturer service support is not verified.",15,MUTED,false));
-        LinearLayout data=card(details,"SESSION DATA");
-        data.addView(label("No live session verified",20,INK,true));
-        data.addView(label("No sample readings are presented as live vehicle data. Recording and saved-file replay are available inside the scanner.",15,MUTED,false));
+        top.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        if(demo){TextView badge=pill("DEMO",YELLOW);top.addView(badge);spaceHorizontal(top,8);}
+        Button settings=iconButton(selected==0?"Settings":demo?"End demo":"Settings",selected==0?"Settings":demo?"Back":"Settings",()->{if(demo&&selected!=0){demo=false;render();}else showMore();});
+        top.addView(settings,new LinearLayout.LayoutParams(dp(48),dp(48)));page.addView(top);spacer(page,selected==0?12:16);
+        if(selected==0){
+            LinearLayout row=row();row.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(label("Your garage",20,INK,true),new LinearLayout.LayoutParams(0,-2,1));
+            row.addView(label(prefs.getString("model","").trim().isEmpty()?"Vehicle profile":"1 saved profile",12,MUTED,false));page.addView(row);
+        }
     }
-    private void scanPage(LinearLayout page) {
-        LinearLayout c=card(page,"SCAN WORKSPACE");
-        c.addView(label("Start with a verified adapter",22,INK,true));
-        c.addView(label("No vehicle session is active. Connect an adapter to open the scanner. Vehicle data appears only when the adapter and vehicle return it.",16,MUTED,false));
-        addAction(c,"Connect adapter",()->scanner("SCAN"),true,"scan_connect");
-        LinearLayout shortcuts=card(page,"READ ONLY SHORTCUTS");
-        shortcuts.addView(label("Open a specific scanner view after connection",18,INK,true));
-        addAction(shortcuts,"Live data",()->scanner("LIVE"),false,"scan_live");
-        addAction(shortcuts,"Read fault codes",()->scanner("FAULT_CODES"),false,"scan_faults");
+    private void addNavigation(LinearLayout parent,int index,boolean compact){
+        if(compact){
+            LinearLayout item=column();item.setGravity(Gravity.CENTER);item.setPadding(dp(2),dp(7),dp(2),dp(4));item.setMinimumHeight(dp(58));
+            ImageView icon=icon(TABS[index],selected==index?CYAN:MUTED);item.addView(icon,new LinearLayout.LayoutParams(dp(23),dp(23)));
+            TextView text=label(index==2?"Live":TABS[index],11,selected==index?CYAN:MUTED,selected==index);text.setGravity(Gravity.CENTER);text.setPadding(0,dp(4),0,0);item.addView(text);
+            clickable(item,TABS[index],()->navigate(index));item.setSelected(index==selected);
+            parent.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+        }else addIconNavigation(parent,TABS[index],TABS[index],()->navigate(index),index==selected);
     }
-    private void liveDataPage(LinearLayout page) {
-        LinearLayout c=card(page,"LIVE OBD DATA");
-        c.addView(label("Waiting for a vehicle session",22,INK,true));
-        c.addView(label("Live readings are not available until a supported adapter connects to a vehicle. Demo mode, when selected in the scanner, is simulated and is not vehicle telemetry.",16,MUTED,false));
-        addAction(c,"Connect and open live data",()->scanner("LIVE"),true,"live_connect");
-        addAction(c,"Choose adapter type",()->{selected=5;render();},false,"live_connection");
-        LinearLayout note=card(page,"SUPPORTED VIEW");
-        note.addView(label("The scanner uses standard OBD-II service data and supports list, graph and dashboard views. Availability depends on the ECU and adapter.",16,MUTED,false));
+    private void navigate(int index){selected=index;render();}
+    private void addIconNavigation(LinearLayout parent,String title,String kind,Runnable run,boolean active){
+        LinearLayout item=row();item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(12),dp(14),dp(8),dp(14));item.setMinimumHeight(dp(54));
+        item.setBackground(active?new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x3320d4f0),panel(0xff12384b),null):null);
+        item.addView(icon(kind,active?CYAN:MUTED),new LinearLayout.LayoutParams(dp(23),dp(23)));
+        TextView t=label(title,14,active?CYAN:INK,active);t.setPadding(dp(14),0,0,0);item.addView(t);
+        clickable(item,title,run);item.setSelected(active);parent.addView(item,spaced());
     }
-    private void faultCodesPage(LinearLayout page) {
-        LinearLayout c=card(page,"READ FAULT CODES");
-        c.addView(label("Read current OBD-II codes",22,INK,true));
-        c.addView(label("This shortcut requests standard emissions-related codes. It does not clear codes or run manufacturer service routines.",16,MUTED,false));
-        addAction(c,"Connect and read codes",()->scanner("FAULT_CODES"),true,"faults_read");
-        LinearLayout note=card(page,"VEHICLE SUPPORT");
-        note.addView(label("ABS, airbag, body and enhanced manufacturer code coverage has not been validated for this project.",16,MUTED,false));
+    private void garage(LinearLayout page){
+        LinearLayout content=wide?row():column();page.addView(content,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout primary=column(),details=column();
+        content.addView(primary,wide?new LinearLayout.LayoutParams(0,-2,3):new LinearLayout.LayoutParams(-1,-2));
+        if(wide){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,2);lp.setMargins(dp(18),0,0,0);content.addView(details,lp);}
+        LinearLayout vehicle=card(primary,"");
+        LinearLayout hero=row();hero.setGravity(Gravity.CENTER_VERTICAL);
+        WorkspaceGraphics.Car art=new WorkspaceGraphics.Car(this);hero.addView(art,new LinearLayout.LayoutParams(dp(wide?180:125),dp(wide?100:88)));
+        LinearLayout info=column();profile=label("",18,INK,true);info.addView(profile);refresh();
+        info.addView(label(prefs.getString("year","").isEmpty()?"Standard OBD-II profile":prefs.getString("year","")+" · Saved profile",12,MUTED,false));
+        addAction(info,"Change vehicle",this::vehicle,false,"choose_vehicle");
+        LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(0,-2,1);ip.setMargins(dp(10),0,0,0);hero.addView(info,ip);vehicle.addView(hero);
+        vehicle.addView(label("Generic illustration · compatibility not yet verified",10,MUTED,false));
+        LinearLayout adapter=card(primary,"");
+        iconTitle(adapter,"Connection","Adapter not connected","Connect a compatible adapter to begin.",INK);
+        adapterStatus=label(adapterSummary(),11,MUTED,false);adapter.addView(adapterStatus);
+        addAction(adapter,"Connect adapter",()->navigate(5),true,"open_connection");
+        featureRow(primary,"Vehicle scan","Discover supported OBD-II functions","Scan",()->navigate(1),true);
+        featureRow(primary,"Reports","Saved scans and recordings","Reports",()->navigate(4),false);
+        if(!wide)notice(primary,"Enhanced functions: not validated");
+        else{
+            LinearLayout overview=card(details,"VEHICLE OVERVIEW");
+            overview.addView(new WorkspaceGraphics.Car(this),new LinearLayout.LayoutParams(-1,dp(124)));
+            overview.addView(label("Standard OBD-II",19,INK,true));overview.addView(label("Profile selection does not enable manufacturer coverage.",13,MUTED,false));
+            moduleRow(overview,"Engine","Powertrain","Engine / emissions","Not verified",false,null);
+            moduleRow(overview,"Fault codes","ABS / SRS","Enhanced modules","Not validated",false,null);
+            LinearLayout locked=card(details,"");iconTitle(locked,"Lock","Write & service functions","Disabled in this read-only build.",MUTED);
+            LinearLayout status=card(details,"SESSION DATA");status.addView(label("No live session verified",18,INK,true));status.addView(label("Connect explicitly to read actual vehicle data. Saved files and demo samples are identified separately.",13,MUTED,false));
+        }
     }
-    private void reportsPage(LinearLayout page) {
-        LinearLayout c=card(page,"SAVED SCANNER SESSIONS");
-        c.addView(label("Review a recorded session",22,INK,true));
-        c.addView(label("Saved files can be opened in the original scanner. No vehicle data is stored in this workspace until you save a recording.",16,MUTED,false));
-        addAction(c,"Open a saved session",()->scanner("REPORTS"),true,"reports_open");
-        addAction(c,"Open scanner to record data",()->scanner("SCAN"),false,"reports_record");
-        LinearLayout note=card(page,"REPORT CONTENT");
-        note.addView(label("Reports reflect the data recorded by the adapter and vehicle. No sample vehicle readings are generated here.",16,MUTED,false));
+    private void scanPage(LinearLayout page){
+        LinearLayout content=wide?row():column();page.addView(content,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout main=column(),side=column();content.addView(main,wide?new LinearLayout.LayoutParams(0,-2,3):new LinearLayout.LayoutParams(-1,-2));
+        featureRow(main,"Generic OBD-II","Standard diagnostics profile","Connection",()->navigate(5),false);
+        LinearLayout progress=card(main,"");LinearLayout progressRow=row();progressRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView ring=label(demo?"68%":"—",27,demo?CYAN:MUTED,true);ring.setGravity(Gravity.CENTER);GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(0xff102634);circle.setStroke(dp(6),demo?CYAN:EDGE);ring.setBackground(circle);ring.setPadding(0,0,0,0);
+        progressRow.addView(ring,new LinearLayout.LayoutParams(dp(82),dp(82)));
+        LinearLayout text=column();text.addView(label(demo?"Checking supported modules":"Ready for a vehicle scan",18,INK,true));text.addView(label(demo?"Static demo workflow · no commands sent":"Connect an adapter to begin.",12,MUTED,false));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(16),0,0,0);progressRow.addView(text,p);progress.addView(progressRow);
+        LinearLayout modules=card(main,"MODULE SUPPORT");
+        moduleRow(modules,"Engine","Powertrain","Engine, emissions",demo?"Demo only":"Not verified",demo,()->scanner("SCAN"));
+        moduleRow(modules,"Fault codes","ABS / Brakes","ABS, ESP, traction control","Not validated",false,()->unsupported("ABS / Brakes"));
+        moduleRow(modules,"Info","Airbag / SRS","Airbag, restraints, crash sensors","Not validated",false,()->unsupported("Airbag / SRS"));
+        moduleRow(modules,"Garage","Body systems","BCM, lighting, HVAC, comfort","Not validated",false,()->unsupported("Body systems"));
+        moduleRow(modules,"Voltage","EV battery","Battery management system","Not validated",false,()->unsupported("EV battery"));
+        notice(main,"Availability depends on vehicle, ECU and adapter.");
+        addAction(main,"Connect and scan vehicle",()->scanner("SCAN"),true,"scan_connect");
+        if(wide){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,2);lp.setMargins(dp(18),0,0,0);content.addView(side,lp);}
+        else side=main;
+        LinearLayout help=card(side,"READ-ONLY DIAGNOSTICS");
+        help.addView(label("Start with the adapter",19,INK,true));help.addView(label("Only actual vehicle replies can establish supported functions. Enhanced modules are not claimed.",14,MUTED,false));
+        addAction(help,"Read fault codes",()->scanner("FAULT_CODES"),false,"scan_faults");
+        addAction(help,demo?"End demo preview":"Preview demo layout",()->{demo=!demo;render();},false,"scan_demo");
     }
+    private void liveDataPage(LinearLayout page){
+        LinearLayout content=wide?row():column();page.addView(content,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout main=column(),side=column();content.addView(main,wide?new LinearLayout.LayoutParams(0,-2,7):new LinearLayout.LayoutParams(-1,-2));
+        String[] names={"Vehicle speed","Engine speed","Coolant","System voltage"};
+        String[] icons={"Speed","Engine","Coolant","Voltage"},values={"62","1,840","89","13.8"},units={"km/h","rpm","°C","V"};
+        if(wide){LinearLayout metrics=row();main.addView(metrics);for(int i=0;i<4;i++)sensor(metrics,names[i],icons[i],demo?values[i]:"—",units[i],i>0);}
+        else for(int r=0;r<2;r++){LinearLayout metrics=row();main.addView(metrics);for(int i=r*2;i<r*2+2;i++)sensor(metrics,names[i],icons[i],demo?values[i]:"—",units[i],i%2==1);}
+        LinearLayout chart=card(main,"");LinearLayout chartHeader=row();chartHeader.setGravity(Gravity.CENTER_VERTICAL);
+        chartHeader.addView(icon("Engine",CYAN),new LinearLayout.LayoutParams(dp(27),dp(27)));spaceHorizontal(chartHeader,10);
+        chartHeader.addView(label(chartMetric.equals("RPM")?"Engine speed":chartMetric.equals("Speed")?"Vehicle speed":"Coolant temperature",19,INK,true),new LinearLayout.LayoutParams(0,-2,1));chart.addView(chartHeader);
+        LinearLayout toggle=row();for(String metric:new String[]{"RPM","Speed","Coolant"}){
+            Button button=action(metric,()->{chartMetric=metric;render();},chartMetric.equals(metric));button.setTextSize(12);button.setPadding(dp(6),dp(8),dp(6),dp(8));
+            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,dp(44),1);tp.setMargins(dp(2),dp(6),dp(2),dp(8));toggle.addView(button,tp);
+        }chart.addView(toggle);
+        chart.addView(label(demo?"DEMO DATA · static illustration":"OFFLINE · no vehicle samples",11,demo?YELLOW:MUTED,true));
+        chart.addView(new WorkspaceGraphics.Chart(this,demo,chartMetric),new LinearLayout.LayoutParams(-1,dp(wide?224:180)));
+        chart.addView(label("Time (seconds ago) · "+(chartMetric.equals("RPM")?"rpm":chartMetric.equals("Speed")?"km/h":"°C"),11,MUTED,false));
+        addAction(main,"Connect to read live data",()->scanner("LIVE"),true,"live_connect");
+        featureRow(main,"Record session","Open scanner recording controls","Record",()->scanner("LIVE"),false);
+        if(wide){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,3);lp.setMargins(dp(16),0,0,0);content.addView(side,lp);}else side=main;
+        LinearLayout overview=card(side,"VEHICLE OVERVIEW");overview.addView(new WorkspaceGraphics.Car(this),new LinearLayout.LayoutParams(-1,dp(wide?112:100)));
+        overview.addView(label(demo?"Generic OBD-II · demo":"Generic OBD-II",18,INK,true));overview.addView(label(demo?"Simulated layout · not this vehicle":"No active vehicle session",12,demo?YELLOW:MUTED,false));
+        if(!demo)overview.addView(label("Actual readings and graphs open in the connected scanner. This workspace is not subscribed to live telemetry.",13,MUTED,false));
+        addAction(overview,demo?"End demo":"Preview demo layout",()->{demo=!demo;render();},false,"live_demo");
+        LinearLayout support=card(side,"MODULE SUPPORT");moduleRow(support,"Engine","Powertrain","Engine / emissions",demo?"Demo":"Not verified",demo,null);
+        moduleRow(support,"Fault codes","ABS / SRS","Enhanced coverage","Not validated",false,null);
+        LinearLayout lock=card(side,"");iconTitle(lock,"Lock","Write & service functions","Disabled · validated support required",MUTED);
+    }
+    private void sensor(LinearLayout row,String name,String kind,String value,String unit,boolean gap){
+        LinearLayout tile=column();tile.setBackground(panel(PANEL));tile.setPadding(dp(13),dp(13),dp(10),dp(10));tile.setMinimumHeight(dp(112));
+        LinearLayout top=row();top.setGravity(Gravity.CENTER_VERTICAL);top.addView(icon(kind,CYAN),new LinearLayout.LayoutParams(dp(30),dp(30)));spaceHorizontal(top,8);top.addView(label(name,12,INK,false),new LinearLayout.LayoutParams(0,-2,1));tile.addView(top);
+        LinearLayout number=row();number.setGravity(Gravity.BOTTOM);TextView val=label(value,wide?29:30,INK,true);number.addView(val);TextView u=label(unit,12,MUTED,false);u.setPadding(dp(5),0,0,dp(11));number.addView(u);tile.addView(number);
+        if(demo)tile.addView(label("DEMO",9,YELLOW,true));
+        LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.setMargins(gap?dp(10):0,0,0,dp(10));row.addView(tile,tp);
+        clickable(tile,name+(demo?", demo value "+value+" "+unit:", no vehicle data"),()->{if(demo){chartMetric=kind.equals("Speed")?"Speed":kind.equals("Coolant")?"Coolant":"RPM";render();}else scanner("LIVE");});
+    }
+    private void faultCodesPage(LinearLayout page){
+        LinearLayout c=card(page,"");iconTitle(c,"Fault codes","Fault-code reader","No vehicle codes have been read.",INK);
+        c.addView(label("Read standard emissions-related codes after connecting. An empty offline screen does not mean the vehicle has no faults.",14,MUTED,false));
+        addAction(c,"Connect and read codes",()->scanner("FAULT_CODES"),true,"faults_read");notice(page,"DTC clearing and manufacturer service routines are disabled.");
+    }
+    private void reportsPage(LinearLayout page){
+        LinearLayout card=card(page,"");ImageView report=icon("Reports",CYAN);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(56),dp(56));rp.gravity=Gravity.CENTER_HORIZONTAL;rp.setMargins(0,dp(14),0,dp(14));card.addView(report,rp);
+        TextView title=label("Your diagnostic history",23,INK,true);title.setGravity(Gravity.CENTER);card.addView(title);
+        TextView empty=label("Open a saved scanner session to review recorded readings and fault codes.",14,MUTED,false);empty.setGravity(Gravity.CENTER);card.addView(empty);
+        addAction(card,"Open saved session",()->scanner("REPORTS"),true,"reports_open");
+        featureRow(page,"Record a session","Connect and open scanner recording controls","Record",()->scanner("SCAN"),false);
+        notice(page,"Saved files are recorded data. Demo samples are never saved as actual vehicle evidence.");
+    }
+    private void iconTitle(LinearLayout parent,String kind,String title,String subtitle,int color){
+        LinearLayout r=row();r.setGravity(Gravity.CENTER_VERTICAL);r.addView(icon(kind,color==MUTED?MUTED:CYAN),new LinearLayout.LayoutParams(dp(32),dp(32)));
+        LinearLayout text=column();text.addView(label(title,17,color,true));text.addView(label(subtitle,12,MUTED,false));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(12),0,0,0);r.addView(text,p);parent.addView(r);
+    }
+    private void featureRow(LinearLayout parent,String title,String subtitle,String kind,Runnable callback,boolean highlight){
+        LinearLayout c=card(parent,"");if(highlight){GradientDrawable d=panel(0xff103043);d.setStroke(dp(1),0xff279bb5);c.setBackground(d);}
+        LinearLayout r=row();r.setGravity(Gravity.CENTER_VERTICAL);r.addView(icon(kind,highlight?CYAN:0xff8ec9e7),new LinearLayout.LayoutParams(dp(37),dp(37)));
+        LinearLayout text=column();text.addView(label(title,19,INK,true));text.addView(label(subtitle,12,MUTED,false));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(15),0,dp(7),0);r.addView(text,p);
+        r.addView(icon("Chevron",highlight?CYAN:MUTED),new LinearLayout.LayoutParams(dp(18),dp(18)));c.addView(r);c.setMinimumHeight(dp(80));clickable(c,title,callback);
+    }
+    private void moduleRow(LinearLayout parent,String kind,String title,String subtitle,String status,boolean verified,Runnable callback){
+        LinearLayout row=row();row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(10),0,dp(10));row.setMinimumHeight(dp(58));
+        row.addView(icon(kind,verified?0xff9de448:INK),new LinearLayout.LayoutParams(dp(26),dp(26)));
+        LinearLayout text=column();text.addView(label(title,14,INK,true));text.addView(label(subtitle,10,MUTED,false));LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.setMargins(dp(12),0,dp(8),0);row.addView(text,tp);
+        TextView badge=pill(status,verified?0xff9de448:0xff334654);badge.setTextSize(9);row.addView(badge);
+        if(callback!=null){spaceHorizontal(row,8);row.addView(icon("Chevron",MUTED),new LinearLayout.LayoutParams(dp(12),dp(12)));clickable(row,title,callback);}
+        parent.addView(row);View line=new View(this);line.setBackgroundColor(0xff253747);parent.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
+    }
+    private void unsupported(String title){new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle(title).setMessage("Enhanced manufacturer support has not been validated. No diagnostic command was sent. Standard OBD-II engine and emissions reads are available through the connected scanner where supported.").setPositiveButton("OK",null).show();}
+    private void notice(LinearLayout parent,String text){LinearLayout note=card(parent,"");note.setPadding(dp(12),dp(8),dp(12),dp(8));LinearLayout r=row();r.setGravity(Gravity.CENTER_VERTICAL);r.addView(icon("Info",CYAN),new LinearLayout.LayoutParams(dp(19),dp(19)));TextView t=label(text,12,MUTED,false);t.setPadding(dp(10),dp(3),0,dp(3));r.addView(t,new LinearLayout.LayoutParams(0,-2,1));note.addView(r);}
+    private TextView pill(String text,int color){TextView t=label(text,10,color==YELLOW||color==0xff9de448?BG:INK,true);t.setPadding(dp(9),dp(6),dp(9),dp(6));t.setGravity(Gravity.CENTER);GradientDrawable d=panel(color);d.setCornerRadius(dp(9));t.setBackground(d);return t;}
+    private ImageView icon(String kind,int color){ImageView v=new ImageView(this);v.setImageDrawable(new WorkspaceGraphics.Icon(kind,color));v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);return v;}
+    private Button iconButton(String title,String kind,Runnable callback){Button b=action("",callback,false);b.setContentDescription(title);b.setPadding(dp(12),dp(10),dp(12),dp(10));b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x3320d4f0),null,null));WorkspaceGraphics.Icon i=new WorkspaceGraphics.Icon(kind,MUTED);i.setBounds(0,0,dp(24),dp(24));b.setCompoundDrawables(i,null,null,null);return b;}
+    private void clickable(View view,String description,Runnable callback){view.setContentDescription(description);view.setFocusable(true);view.setClickable(true);view.setOnClickListener(v->callback.run());view.setOnFocusChangeListener((v,focus)->v.setAlpha(focus?.72f:1f));}
+    private void spaceHorizontal(LinearLayout row,int width){View v=new View(this);row.addView(v,new LinearLayout.LayoutParams(dp(width),1));}
     private void showMore() {
-        String[] labels={TABS[2],TABS[3],TABS[5],TABS[6],TABS[7]};
-        int[] pages={2,3,5,6,7};
+        String[] labels={TABS[5],TABS[3],TABS[6],TABS[7]};
+        int[] pages={5,3,6,7};
         new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle("More destinations")
+            .setTitle("Settings & tools")
             .setItems(labels,(dialog,which)->{selected=pages[which];render();})
             .show();
     }
     private void connection(LinearLayout page) {
-        LinearLayout c=card(page,"START A CONNECTION");
-        c.addView(label("Identify the adapter first",22,INK,true));
-        c.addView(label("Select a supported connection in the scanner. A saved profile or an open app does not establish a diagnostic connection.",16,MUTED,false));
-        addAction(c,"Open diagnostic scanner",this::scanner,true,"connection_scanner");
-        c.addView(label(adapterSummary(),15,MUTED,false));
-        addAction(c,"Bluetooth OBD adapters",()->startActivity(new Intent(this,BluetoothConnectionActivity.class)),true,"open_bluetooth");
-        addAction(c,"Built-in USB diagnostics",this::bridge,false,"open_usb_bridge");
-        LinearLayout evidence=card(page,"TOPDON CHECKPOINT · STEAM DECK");
-        evidence.addView(label("USB interface claim and restoration passed in earlier diagnostics. The adapter returned no ELM identity at four baud rates. USB enumeration alone does not establish diagnostic compatibility.",16,MUTED,false));
-        evidence.addView(label("Live vehicle reads / writes: not verified",16,0xffffc857,true));
-        LinearLayout next=card(page,"NEXT CONNECTION CHECK");
-        next.addView(label("Confirm the exact TOPDON product, vehicle model/year/engine and powered vehicle connection. Keep diagnostics read-only until the transport and vehicle identity are verified.",16,MUTED,false));
+        LinearLayout adapter=card(page,"ADAPTER STATUS");
+        iconTitle(adapter,"Connection","Choose your adapter","Select one transport to start a session.",INK);
+        adapterStatus=label(adapterSummary(),14,MUTED,false);adapter.addView(adapterStatus);
+        featureRow(page,"Bluetooth OBD adapters","Paired adapters · Classic discovery · BLE","Radio",()->startActivity(new Intent(this,BluetoothConnectionActivity.class)),true);
+        featureRow(page,"USB adapter","Inspect USB interface and permission","Connection",this::bridge,false);
+        featureRow(page,"Open diagnostic scanner","Select transport and read vehicle replies","Scan",this::scanner,false);
+        notice(page,"Discovery is not a connection. No commands are sent from this workspace.");
+        LinearLayout info=card(page,"COMPATIBILITY");
+        info.addView(label("ELM327 / STN-style adapters",18,INK,true));
+        info.addView(label("Adapter identity and vehicle replies must be verified before compatibility can be claimed. TOPDON USB compatibility is still unverified.",14,MUTED,false));
+        addAction(info,"Connection details",()->new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Connection details")
+            .setMessage("USB enumeration and Bluetooth radio status are independent of a diagnostic session. The scanner checks the adapter identity before permitted read-only requests. DTC clearing, coding and actuator commands are blocked. Earlier TOPDON testing did not return an ELM identity.")
+            .setPositiveButton("OK",null).show(),false,"connection_details");
     }
     private void references(LinearLayout page) {
         LinearLayout c=card(page,"PRIMARY RESOURCES");
@@ -275,6 +340,7 @@ public final class GarageActivity extends Activity {
     private void about(LinearLayout page) {
         LinearLayout c=card(page,"OPEN SOURCE");
         c.addView(label("Fantest AutoDiag",24,INK,true));
+        c.addView(label(getString(R.string.app_version),13,CYAN,true));
         c.addView(label("Derived from AndrOBD V2.7.10 by fr3ts0n and contributors, GPL-3.0. Original engine, copyright and licence are retained. Complete corresponding source is available in the project repository.",16,MUTED,false));
         addAction(c,"Source & GPL licence",()->open("https://github.com/mrfantest2/Fantest-AutoDiag"),true,"about_source");
         addAction(c,"AndrOBD upstream",()->open("https://github.com/fr3ts0n/AndrOBD"),false,"about_upstream");
@@ -294,11 +360,11 @@ public final class GarageActivity extends Activity {
     private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);return l;}
     private GradientDrawable panel(int color) {
-        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(14));d.setStroke(dp(1),EDGE);return d;
+        GradientDrawable d=new GradientDrawable();d.setColor(color);if(color==PANEL){d.setColors(new int[]{0xff192a39,0xff111f2c});d.setOrientation(GradientDrawable.Orientation.TL_BR);}d.setCornerRadius(dp(14));d.setStroke(dp(1),EDGE);return d;
     }
     private TextView label(String text,int size,int color,boolean bold){
         TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(color);
-        t.setPadding(0,dp(4),0,dp(8));
+        t.setPadding(0,dp(2),0,dp(5));
         if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         return t;
     }
@@ -306,15 +372,15 @@ public final class GarageActivity extends Activity {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(6),0,dp(6));return p;
     }
     private LinearLayout card(LinearLayout parent,String title){
-        LinearLayout c=column();c.setPadding(dp(18),dp(16),dp(18),dp(16));c.setBackground(panel(PANEL));
-        parent.addView(c,spaced());c.addView(label(title,12,CYAN,true));return c;
+        LinearLayout c=column();c.setPadding(dp(14),dp(12),dp(14),dp(12));c.setBackground(panel(PANEL));
+        parent.addView(c,spaced());if(!title.isEmpty())c.addView(label(title,11,CYAN,true));return c;
     }
     private Button action(String text,Runnable callback,boolean primary){
-        Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setTextSize(15);
+        Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setTextSize(14);
         b.setTextColor(primary?BG:INK);
         b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x4420d4f0),panel(primary?CYAN:0xff203347),null));
         b.setOnFocusChangeListener((v,focused)->v.setAlpha(focused?.75f:1f));
-        b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setPadding(dp(12),dp(12),dp(12),dp(12));
+        b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setPadding(dp(12),dp(10),dp(12),dp(10));
         b.setOnClickListener(v->callback.run());return b;
     }
     private void addAction(LinearLayout c,String text,Runnable callback,boolean primary,String id){
@@ -324,15 +390,15 @@ public final class GarageActivity extends Activity {
     private void refresh(){
         if(profile!=null){
             String make=prefs.getString("make","Generic OBD-II"),model=prefs.getString("model","");
-            profile.setText((make.trim().isEmpty()?"Generic OBD-II":make)+"\n"
-                +(model.trim().isEmpty()?"Choose model / engine":model)+" "+prefs.getString("year",""));
+            profile.setText((make.trim().isEmpty()?"Generic OBD-II":make)
+                +(model.trim().isEmpty()?"":" "+model));
         }
     }
      void vehicle(){LinearLayout f=new LinearLayout(this);f.setOrientation(1);f.setPadding(dp(20),0,dp(20),0);
   AutoCompleteTextView make=new AutoCompleteTextView(this);make.setHint("Brand");make.setText(prefs.getString("make","Generic OBD-II"));make.setThreshold(0);make.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,brands));make.setOnClickListener(v->make.showDropDown());make.setTextColor(INK);make.setHintTextColor(MUTED);f.addView(make);
   EditText model=new EditText(this);model.setHint("Model / engine / variant");model.setText(prefs.getString("model",""));model.setTextColor(INK);model.setHintTextColor(MUTED);f.addView(model);
   EditText year=new EditText(this);year.setHint("Model year");year.setInputType(2);year.setText(prefs.getString("year",""));year.setTextColor(INK);year.setHintTextColor(MUTED);f.addView(year);
-  new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Vehicle profile").setView(f).setPositiveButton("Save",(d,w)->{prefs.edit().putString("make",make.getText().toString().trim()).putString("model",model.getText().toString().trim()).putString("year",year.getText().toString().trim()).apply();refresh();}).setNegativeButton("Cancel",null).show();}
+  new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Vehicle profile").setView(f).setPositiveButton("Save",(d,w)->{prefs.edit().putString("make",make.getText().toString().trim()).putString("model",model.getText().toString().trim()).putString("year",year.getText().toString().trim()).apply();render();}).setNegativeButton("Cancel",null).show();}
  void resources(){String[] labels={"AndrOBD · integrated standard OBD engine","BYD Atto 3 · OBDb model resource","BYD Dolphin Mini · OBDb model resource","Haval H6 HEV · OBDb model resource","MG EV · OVMS reference","Geely EX5 · read-only UDS research","UDS / KWP · integration candidate","ODX definitions · integration candidate","TOPDON official vehicle/function coverage"};
   String[] urls={"https://github.com/fr3ts0n/AndrOBD","https://github.com/OBDb/BYD-Atto-3","https://github.com/OBDb/BYD-Dolphin-Mini","https://github.com/OBDb/Haval-H6-HEV","https://docs.openvehicles.com/en/latest/components/vehicle_mgev/docs/index.html","https://github.com/aciseau/geely-ex5-obd-mqtt-gateway","https://github.com/rnd-ash/ecu_diagnostics","https://github.com/mercedes-benz/odxtools","https://www.topdon.com/pages/vehicle-coverage"};
   new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("References · not tested coverage").setItems(labels,(d,w)->open(urls[w])).setNegativeButton("Close",null).show();}
