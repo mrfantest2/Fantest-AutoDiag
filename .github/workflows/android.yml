@@ -18,3 +18,5 @@ jobs:
         distribution: 'temurin'
     - name: Build with Gradle
       run: ./gradlew build
+    - name: Verify 16 KB native alignment
+      run: python3 scripts/qa/verify_16kb_apk.py androbd/build/outputs/apk/debug/androbd-debug.apk
