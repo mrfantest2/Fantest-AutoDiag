@@ -150,7 +150,7 @@ public class ChartActivity extends Activity
 	{
 		// Apply locale before anything else
 		SettingsActivity.applyLocale(this);
-		setTheme(MainActivity.nightMode ? R.style.AppTheme_Dark : R.style.AppTheme);
+		setTheme(R.style.ScannerTheme);
 
 		super.onCreate(savedInstanceState);
 		getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
@@ -175,7 +175,8 @@ public class ChartActivity extends Activity
 			actionBar.setDisplayShowTitleEnabled(true);
 		}
 
-		setTitle(R.string.chart);
+		setTitle("Recorded scanner chart");
+        if(getActionBar()!=null)getActionBar().setSubtitle(MainActivity.scannerProvenance);
 
 		/* get PIDs to be shown */
 		int[] positions = getIntent().getIntArrayExtra(POSITIONS);
@@ -190,7 +191,12 @@ public class ChartActivity extends Activity
 		renderer.setXTitle(getString(R.string.time));
 		renderer.setXLabels(5);
 		renderer.setYLabels(5);
-		renderer.setGridColor(Color.DKGRAY);
+		renderer.setGridColor(0xff2b4051);
+        renderer.setApplyBackgroundColor(true);
+        renderer.setBackgroundColor(0xff09131d);
+        renderer.setMarginsColor(0xff09131d);
+        renderer.setLabelsColor(0xffa2b4c5);
+        renderer.setAxesColor(0xffa2b4c5);
 		renderer.setShowGrid(true);
 		renderer.setFitLegend(true);
 		renderer.setClickEnabled(false);

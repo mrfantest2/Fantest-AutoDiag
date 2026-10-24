@@ -8,4 +8,25 @@
         <item name="android:activatedBackgroundIndicator">@drawable/activated_background</item>
         <item name="android:fitsSystemWindows">true</item>
     </style>
+    <style name="ScannerTheme" parent="@android:style/Theme.Material">
+        <item name="android:colorAccent">#20D4F0</item>
+        <item name="android:windowBackground">#09131D</item>
+        <item name="android:colorBackground">#09131D</item>
+        <item name="android:textColorPrimary">#F0F5FA</item>
+        <item name="android:textColorSecondary">#A2B4C5</item>
+        <item name="android:statusBarColor">#09131D</item>
+        <item name="android:navigationBarColor">#09131D</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:actionBarStyle">@style/ScannerActionBar</item>
+        <item name="android:activatedBackgroundIndicator">@drawable/scanner_row_background</item>
+    </style>
+    <style name="ScannerActionBar" parent="@android:style/Widget.Material.ActionBar.Solid">
+        <item name="android:background">#0E1D29</item>
+        <item name="android:titleTextStyle">@style/ScannerTitle</item>
+    </style>
+    <style name="ScannerTitle" parent="@android:style/TextAppearance.Material.Widget.ActionBar.Title">
+        <item name="android:textColor">#F0F5FA</item>
+        <item name="android:textSize">18sp</item>
+    </style>
 </resources>

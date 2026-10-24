@@ -167,7 +167,7 @@ public final class GarageActivity extends Activity {
             parent.addView(item,new LinearLayout.LayoutParams(0,-2,1));
         }else addIconNavigation(parent,TABS[index],TABS[index],()->navigate(index),index==selected);
     }
-    private void navigate(int index){selected=index;render();}
+    private void navigate(int index){if(index==2){startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));return;}selected=index;render();}
     private void addIconNavigation(LinearLayout parent,String title,String kind,Runnable run,boolean active){
         LinearLayout item=row();item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(12),dp(14),dp(8),dp(14));item.setMinimumHeight(dp(54));
         item.setBackground(active?new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x3320d4f0),panel(0xff12384b),null):null);
@@ -251,7 +251,7 @@ public final class GarageActivity extends Activity {
         if(wide){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,3);lp.setMargins(dp(16),0,0,0);content.addView(side,lp);}else side=main;
         LinearLayout overview=card(side,"VEHICLE OVERVIEW");overview.addView(new WorkspaceGraphics.Car(this),new LinearLayout.LayoutParams(-1,dp(wide?112:100)));
         overview.addView(label(demo?"Generic OBD-II · demo":"Generic OBD-II",18,INK,true));overview.addView(label(demo?"Simulated layout · not this vehicle":"No active vehicle session",12,demo?YELLOW:MUTED,false));
-        if(!demo)overview.addView(label("Actual readings and graphs open in the connected scanner. This workspace is not subscribed to live telemetry.",13,MUTED,false));
+        if(!demo)overview.addView(label("Open the scanner dashboard for actual readings and recorded graphs.",13,MUTED,false));
         addAction(overview,demo?"End demo":"Preview demo layout",()->{demo=!demo;render();},false,"live_demo");
         LinearLayout support=card(side,"MODULE SUPPORT");moduleRow(support,"Engine","Powertrain","Engine / emissions",demo?"Demo":"Not verified",demo,null);
         moduleRow(support,"Fault codes","ABS / SRS","Enhanced coverage","Not validated",false,null);
@@ -349,7 +349,7 @@ public final class GarageActivity extends Activity {
     }
     private void scanner(){scanner("SCAN");}
     private void scanner(String page){
-        Intent intent=new Intent(this,MainActivity.class);
+        Intent intent=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         intent.putExtra(ScannerLaunch.EXTRA_PAGE,page);
         startActivity(intent);
     }

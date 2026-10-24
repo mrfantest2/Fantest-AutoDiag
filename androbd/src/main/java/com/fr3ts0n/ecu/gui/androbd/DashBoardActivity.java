@@ -185,7 +185,7 @@ public class DashBoardActivity extends Activity
 	{
 		// Apply locale before anything else
 		SettingsActivity.applyLocale(this);
-		setTheme(MainActivity.nightMode ? R.style.AppTheme_Dark : R.style.AppTheme);
+		setTheme(R.style.ScannerTheme);
 
 		super.onCreate(savedInstanceState);
 		// set to full screen
@@ -209,7 +209,9 @@ public class DashBoardActivity extends Activity
 		// set the desired content screen
 		int resId = getIntent().getIntExtra(RES_ID, R.layout.dashboard);
 		setContentView(resId);
-		grid = findViewById(android.R.id.list);
+		android.widget.TextView source=findViewById(R.id.scanner_gauge_source);
+        if(source!=null)source.setText(MainActivity.scannerProvenance+" · selected scanner readings");
+        grid = findViewById(android.R.id.list);
 		grid.setOnItemLongClickListener(this);
 
 		// create data adapter

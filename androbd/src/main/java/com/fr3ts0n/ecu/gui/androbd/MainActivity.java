@@ -282,6 +282,70 @@ public class MainActivity extends PluginManager
      * the local list view
      */
     private View mListView;
+    private ScannerSurface scannerSurface;
+    private String scannerMessage = "Connect an adapter deliberately. No vehicle data verified.";
+    private boolean scannerWasSimulation, scannerWasFile;
+    private Thread scannerDemoThread;
+    static String scannerProvenance = "OFFLINE / CACHED";
+    int scannerService(){return obdService;}
+    ObdItemAdapter scannerPidAdapter(){return mPidAdapter;}
+    String scannerStatus(){return scannerMessage;}
+    String scannerSource(){
+        boolean connected=mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTED;
+        String result=ScannerPresentation.source(mode.name(),CommService.medium.name(),connected);
+        if(mode==MODE.OFFLINE&&scannerWasSimulation)result="SIMULATED / CACHED";
+        else if(mode==MODE.OFFLINE&&scannerWasFile)result="SAVED FILE / CACHED";
+        scannerProvenance=result;return result;
+    }
+    void scannerSelectService(int service){
+        if(!BluetoothAdapterPolicy.isSafeService(service)){Toast.makeText(this,"Read-only scanner",Toast.LENGTH_SHORT).show();return;}
+        String title=service==1?"Live diagnostics":service==9?"Vehicle information":service==3?"Fault codes":"Freeze frame";
+        setObdService(service,title);
+    }
+    void scannerAction(String action){
+        if("connect".equals(action)){
+            if(mode==MODE.DEMO || (mCommService!=null&&(mCommService.getState()==CommService.STATE.CONNECTED||mCommService.getState()==CommService.STATE.CONNECTING))){Toast.makeText(this,"End the current session before choosing another adapter.",Toast.LENGTH_LONG).show();return;}
+            new AlertDialog.Builder(this).setTitle("Adapter transport").setItems(new String[]{"Bluetooth Classic / BLE","USB adapter"},(d,i)->{if(i==0)openConnectionTools(null);else{CommService.medium=CommService.MEDIUM.USB;manualBluetoothSelection=true;initSelectedMode();}}).setNegativeButton("Cancel",null).show();return;
+        }
+        if("garage".equals(action)){openGarage(null);return;}
+        if("save".equals(action)){
+            boolean connected=mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTED;
+            if(!ScannerPresentation.canSave(mode.name(),CommService.medium.name(),connected)){
+                Toast.makeText(this,"Only connected, non-simulated vehicle sessions can be saved here.",Toast.LENGTH_LONG).show();return;
+            }
+            fileHelper.saveDataThreaded();return;
+        }
+        if("load".equals(action)){
+            if(mode==MODE.ONLINE||mode==MODE.DEMO){Toast.makeText(this,"End the current session before opening a saved file.",Toast.LENGTH_LONG).show();return;}
+            setMode(MODE.FILE);selectFileToLoad();return;
+        }
+        if("stop".equals(action)){
+            boolean simulated=mode==MODE.DEMO;
+            if(mCommService!=null)mCommService.stop();
+            setMode(MODE.OFFLINE);
+            if(simulated){ObdProt.PidPvs.clear();ObdProt.VidPvs.clear();ObdProt.tCodes.clear();mPidAdapter.clear();mVidAdapter.clear();mDfcAdapter.clear();}
+            setObdService(ObdProt.OBD_SVC_NONE,null);setStatus("OFFLINE");return;
+        }
+        if("demo".equals(action)){
+            boolean connected=mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTED;
+            boolean connecting=mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTING;
+            if(!ScannerPresentation.canStartDemo(mode.name(),connected,connecting)){
+                Toast.makeText(this,"End the current session before starting a simulator.",Toast.LENGTH_LONG).show();return;
+            }
+            new AlertDialog.Builder(this).setTitle("Start simulated scanner?")
+                .setMessage("No adapter or vehicle will be used. Temporary in-memory readings will be replaced by simulated data. Saved files remain unchanged. Simulated sessions cannot be saved as vehicle evidence.")
+                .setPositiveButton("Start simulation",(dialog,which)->{
+                    boolean live=mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTED;
+                    boolean pending=mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTING;
+                    if(!ScannerPresentation.canStartDemo(mode.name(),live,pending))return;
+                    if(mCommService!=null)mCommService.stop();
+                    scannerWasSimulation=true;scannerWasFile=false;
+                    setMode(MODE.DEMO);setObdService(ObdProt.OBD_SVC_DATA,"Simulated diagnostics");
+                }).setNegativeButton("Cancel",null).show();
+        }
+    }
+
+
     /**
      * current data view mode
      */
@@ -672,6 +736,19 @@ public class MainActivity extends PluginManager
         initSelectedMode();
     }
 
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);setIntent(intent);
+        String route=ScannerLaunch.requestedPage(intent.getStringExtra(ScannerLaunch.EXTRA_PAGE));
+        if(route==null)return;
+        if(ScannerLaunch.REPORTS.equals(route)){scannerAction("load");return;}
+        if(mode==MODE.DEMO){Toast.makeText(this,"End simulation before opening a vehicle session.",Toast.LENGTH_LONG).show();return;}
+        if(mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTING){Toast.makeText(this,"Adapter connection is in progress.",Toast.LENGTH_SHORT).show();return;}
+        pendingWorkspacePage=route;
+        if(mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTED){scannerSelectService(ScannerLaunch.FAULT_CODES.equals(route)?3:1);return;}
+        if(CommService.medium==CommService.MEDIUM.DEMO)CommService.medium=CommService.MEDIUM.BLUETOOTH;
+        manualBluetoothSelection=true;initSelectedMode();
+    }
+
     /**
      * Initialize selected operation mode mode
      */
@@ -851,6 +928,7 @@ public class MainActivity extends PluginManager
 
         // stop demo service if it was started
         setMode(MODE.OFFLINE);
+        scannerMessage="OFFLINE";
 
         // stop communication service
         if (mCommService != null)
@@ -886,7 +964,8 @@ public class MainActivity extends PluginManager
     @Override
     public void setContentView(View view)
     {
-        super.setContentView(view);
+        scannerSurface=new ScannerSurface(this,view);
+        super.setContentView(scannerSurface);
         getListView().setOnTouchListener(toolbarAutoHider);
     }
 
@@ -1025,13 +1104,12 @@ public class MainActivity extends PluginManager
             // Data Export and Management
             if(id == R.id.save) {
                 // save recorded data (threaded for performance)
-                fileHelper.saveDataThreaded();
+                scannerAction("save");
                 return true;
             }
 
             if(id == R.id.load) {
-                setMode(MODE.FILE);
-                selectFileToLoad();
+                scannerAction("load");
                 return true;
             }
 
@@ -1725,20 +1803,16 @@ public class MainActivity extends PluginManager
         MainActivity.nightMode = nightMode;
 
         // Set display theme based on specified mode
-        setTheme(nightMode ? R.style.AppTheme_Dark : R.style.AppTheme);
-        getWindow().getDecorView().setBackgroundColor(nightMode ? Color.BLACK : Color.WHITE);
+        setTheme(R.style.ScannerTheme);
+        getWindow().getDecorView().setBackgroundColor(0xff09131d);
     }
 
     private void setNumCodes(int newNumCodes)
     {
-        // set list background based on MIL status
-        View list = findViewById(R.id.obd_list);
-        if (list != null)
-        {
-            list.setBackgroundResource((newNumCodes & 0x80) != 0
-                    ? R.drawable.mil_on
-                    : R.drawable.mil_off);
-        }
+        // Keep diagnostic cards readable; MIL status is text, never a full-screen image.
+        View list=findViewById(R.id.obd_list);
+        if(list!=null)list.setBackgroundColor(0xff09131d);
+        if((newNumCodes & 0x80)!=0)setStatus("MIL reported ON · read fault codes for details");
         // enable / disable freeze frames based on number of codes
         setMenuItemEnable(R.id.service_freezeframes, (newNumCodes != 0));
     }
@@ -2027,6 +2101,7 @@ public class MainActivity extends PluginManager
                     break;
 
                 case FILE:
+                    scannerWasFile=true;scannerWasSimulation=false;
                     setStatus(R.string.saved_data);
                     break;
 
@@ -2207,6 +2282,7 @@ public class MainActivity extends PluginManager
         if (getMode() == MODE.DEMO)
         {
             ElmProt.runDemo = false;
+            if(scannerDemoThread!=null){scannerDemoThread.interrupt();try{scannerDemoThread.join(250);}catch(InterruptedException e){Thread.currentThread().interrupt();}scannerDemoThread=null;}
             Toast.makeText(this, getString(R.string.demo_stopped), Toast.LENGTH_SHORT).show();
         }
     }
@@ -2228,8 +2304,8 @@ public class MainActivity extends PluginManager
 
             setMenuItemEnable(R.id.obd_services, true);
             /* The Thread object for processing the demo mode loop */
-            Thread demoThread = new Thread(CommService.elm);
-            demoThread.start();
+            scannerDemoThread = new Thread(CommService.elm,"AutoDiagSimulator");
+            scannerDemoThread.start();
         }
     }
 
@@ -2250,6 +2326,8 @@ public class MainActivity extends PluginManager
      */
     private void setStatus(CharSequence subTitle)
     {
+        scannerMessage=String.valueOf(subTitle);
+        if(scannerSurface!=null)scannerSurface.refresh();
         if (mode == MODE.FILE) subTitle = "SAVED FILE · " + subTitle;
         else if (mode == MODE.DEMO || (mode == MODE.ONLINE && CommService.medium == CommService.MEDIUM.DEMO))
             subTitle = "SIMULATED DATA · " + subTitle;
@@ -2568,6 +2646,7 @@ public class MainActivity extends PluginManager
     @SuppressLint("StringFormatInvalid")
     private void onConnect()
     {
+        scannerWasSimulation=false;scannerWasFile=false;
         stopDemoService();
 
         mode = MODE.ONLINE;
