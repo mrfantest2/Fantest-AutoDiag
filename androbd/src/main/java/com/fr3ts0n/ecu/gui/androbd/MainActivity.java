@@ -234,6 +234,7 @@ public class MainActivity extends PluginManager
      */
     private static boolean initialBtStateEnabled = false;
     private boolean manualBluetoothSelection;
+    private String pendingWorkspacePage;
     /**
      * last time of back key pressed
      */
@@ -637,6 +638,13 @@ public class MainActivity extends PluginManager
             }
         }
 
+        pendingWorkspacePage=ScannerLaunch.requestedPage(
+                getIntent().getStringExtra(ScannerLaunch.EXTRA_PAGE));
+        if (ScannerLaunch.REPORTS.equals(pendingWorkspacePage)) {
+            setMode(MODE.FILE);
+            selectFileToLoad();
+            return;
+        }
         initSelectedMode();
     }
 
@@ -2523,6 +2531,13 @@ public class MainActivity extends PluginManager
         setStatus(getString(R.string.title_connected_to, mConnectedDeviceName));
         // send RESET to Elm adapter
         CommService.elm.reset();
+        String requested=pendingWorkspacePage;
+        pendingWorkspacePage=null;
+        if (ScannerLaunch.LIVE.equals(requested)) {
+            setObdService(ObdProt.OBD_SVC_DATA, getString(R.string.obd_data));
+        } else if (ScannerLaunch.FAULT_CODES.equals(requested)) {
+            setObdService(ObdProt.OBD_SVC_READ_CODES, getString(R.string.obd_codes));
+        }
     }
 
     /**

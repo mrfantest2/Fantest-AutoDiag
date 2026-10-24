@@ -14,7 +14,7 @@ import android.widget.*;
 public final class GarageActivity extends Activity {
     private static final int BG=0xff0b1420, PANEL=0xff152335, EDGE=0xff2a4055;
     private static final int INK=0xfff3f7fc, MUTED=0xff9fb0c4, CYAN=0xff20d4f0;
-    private static final String[] TABS={"Garage","Connection","Resources","About"};
+    private static final String[] TABS={"Garage","Scan","Live data","Fault codes","Reports","Connection","Resources","About"};
     private android.content.SharedPreferences prefs;
     private TextView profile;
     private TextView adapterStatus, railStatus;
@@ -117,17 +117,25 @@ public final class GarageActivity extends Activity {
         body.addView(scroll,new LinearLayout.LayoutParams(0,-1,1));
         page.addView(label("FANTEST / AUTODIAG",12,CYAN,true));
         page.addView(label(TABS[selected].equals("Garage")?"Your garage":TABS[selected],28,INK,true));
-        page.addView(label("Vehicle diagnostics · 0.4.0",13,MUTED,false));
+        page.addView(label("Vehicle diagnostics · "+getString(R.string.app_version),13,MUTED,false));
         spacer(page,16);
         if(selected==0) garage(page);
-        else if(selected==1) connection(page);
-        else if(selected==2) references(page);
+        else if(selected==1) scanPage(page);
+        else if(selected==2) liveDataPage(page);
+        else if(selected==3) faultCodesPage(page);
+        else if(selected==4) reportsPage(page);
+        else if(selected==5) connection(page);
+        else if(selected==6) references(page);
         else about(page);
         if(!wide) {
             LinearLayout bottom=row();
             bottom.setPadding(dp(4),dp(4),dp(4),dp(4));
             bottom.setBackgroundColor(0xff101d2b);
-            for(int i=0;i<TABS.length;i++) addNavigation(bottom,i,true);
+            for(int i:new int[]{0,1,4}) addNavigation(bottom,i,true);
+            Button more=action("More",this::showMore,selected==2||selected==3||selected>=5);
+            more.setContentDescription("More destinations");
+            more.setTextSize(12);more.setPadding(dp(3),dp(10),dp(3),dp(10));
+            bottom.addView(more,new LinearLayout.LayoutParams(0,-2,1));
             root.addView(bottom,new LinearLayout.LayoutParams(-1,-2));
         }
     }
@@ -181,6 +189,50 @@ public final class GarageActivity extends Activity {
         data.addView(label("No live session verified",20,INK,true));
         data.addView(label("No sample readings are presented as live vehicle data. Recording and saved-file replay are available inside the scanner.",15,MUTED,false));
     }
+    private void scanPage(LinearLayout page) {
+        LinearLayout c=card(page,"SCAN WORKSPACE");
+        c.addView(label("Start with a verified adapter",22,INK,true));
+        c.addView(label("No vehicle session is active. Connect an adapter to open the scanner. Vehicle data appears only when the adapter and vehicle return it.",16,MUTED,false));
+        addAction(c,"Connect adapter",()->scanner("SCAN"),true,"scan_connect");
+        LinearLayout shortcuts=card(page,"READ ONLY SHORTCUTS");
+        shortcuts.addView(label("Open a specific scanner view after connection",18,INK,true));
+        addAction(shortcuts,"Live data",()->scanner("LIVE"),false,"scan_live");
+        addAction(shortcuts,"Read fault codes",()->scanner("FAULT_CODES"),false,"scan_faults");
+    }
+    private void liveDataPage(LinearLayout page) {
+        LinearLayout c=card(page,"LIVE OBD DATA");
+        c.addView(label("Waiting for a vehicle session",22,INK,true));
+        c.addView(label("Live readings are not available until a supported adapter connects to a vehicle. Demo mode, when selected in the scanner, is simulated and is not vehicle telemetry.",16,MUTED,false));
+        addAction(c,"Connect and open live data",()->scanner("LIVE"),true,"live_connect");
+        addAction(c,"Choose adapter type",()->{selected=5;render();},false,"live_connection");
+        LinearLayout note=card(page,"SUPPORTED VIEW");
+        note.addView(label("The scanner uses standard OBD-II service data and supports list, graph and dashboard views. Availability depends on the ECU and adapter.",16,MUTED,false));
+    }
+    private void faultCodesPage(LinearLayout page) {
+        LinearLayout c=card(page,"READ FAULT CODES");
+        c.addView(label("Read current OBD-II codes",22,INK,true));
+        c.addView(label("This shortcut requests standard emissions-related codes. It does not clear codes or run manufacturer service routines.",16,MUTED,false));
+        addAction(c,"Connect and read codes",()->scanner("FAULT_CODES"),true,"faults_read");
+        LinearLayout note=card(page,"VEHICLE SUPPORT");
+        note.addView(label("ABS, airbag, body and enhanced manufacturer code coverage has not been validated for this project.",16,MUTED,false));
+    }
+    private void reportsPage(LinearLayout page) {
+        LinearLayout c=card(page,"SAVED SCANNER SESSIONS");
+        c.addView(label("Review a recorded session",22,INK,true));
+        c.addView(label("Saved files can be opened in the original scanner. No vehicle data is stored in this workspace until you save a recording.",16,MUTED,false));
+        addAction(c,"Open a saved session",()->scanner("REPORTS"),true,"reports_open");
+        addAction(c,"Open scanner to record data",()->scanner("SCAN"),false,"reports_record");
+        LinearLayout note=card(page,"REPORT CONTENT");
+        note.addView(label("Reports reflect the data recorded by the adapter and vehicle. No sample vehicle readings are generated here.",16,MUTED,false));
+    }
+    private void showMore() {
+        String[] labels={TABS[2],TABS[3],TABS[5],TABS[6],TABS[7]};
+        int[] pages={2,3,5,6,7};
+        new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("More destinations")
+            .setItems(labels,(dialog,which)->{selected=pages[which];render();})
+            .show();
+    }
     private void connection(LinearLayout page) {
         LinearLayout c=card(page,"START A CONNECTION");
         c.addView(label("Identify the adapter first",22,INK,true));
@@ -211,7 +263,12 @@ public final class GarageActivity extends Activity {
         LinearLayout status=card(page,"ENGINEERING CHECKPOINT");
         status.addView(label("Responsive workspace preview. Live vehicle compatibility, enhanced coding, flashing and frame-time performance are not verified.",16,MUTED,false));
     }
-    private void scanner(){startActivity(new Intent(this,MainActivity.class));}
+    private void scanner(){scanner("SCAN");}
+    private void scanner(String page){
+        Intent intent=new Intent(this,MainActivity.class);
+        intent.putExtra(ScannerLaunch.EXTRA_PAGE,page);
+        startActivity(intent);
+    }
     private void bridge(){
         startActivity(new Intent(this,com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.class));
     }
