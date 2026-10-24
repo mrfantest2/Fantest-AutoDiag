@@ -19,3 +19,7 @@ Fantest AutoDiag 0.1.0-core, derived from AndrOBD V2.7.10 by fr3ts0n and contrib
 0.8.1-cp011-caracaltech (2026-10-25, modified by CaracalTech Motors (caracaltechmotors.com)): read-only adapter guard extended from Bluetooth to the USB serial and Wi-Fi transports; wire policy allows manufacturer read services (KWP 12/13/17/18/1A/21, UDS 19/22, 3E, session 10 01/03 only) and keeps writes, actuators, clearing, security access and programming blocked; DBC Motorola start-bit decoding fixed; hardware probes moved to debug builds; overlay permission removed; armeabi-v7a added. See NOTICE-CaracalTech.md.
 
 0.9.0-cp013-offline-analysis (2026-10-25): integrate persistent external CAN recordings and offline byte-change comparison into the main package; retain CaracalTech attribution and DBC fixes; strict integration keeps ECU session changes / TesterPresent blocked, protects USB final byte writes, excludes probe implementations from release, includes exact plugin source. Original CP012 diagnostic package and artifacts preserved. Manufacturer profile compatibility and TOPDON raw CAN remain unverified.
+
+## CP013 0.9.1 — 2026-10-25
+
+FANTEST modified the CSV document-picker MIME filter to accept Android text/comma-separated-values and common provider aliases. Retained strict parser and transport protections. Corrected document search automation and added native CSV/JSON import/export acceptance with provenance checks.

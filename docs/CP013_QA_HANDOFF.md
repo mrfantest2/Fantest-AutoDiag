@@ -1,3 +1,5 @@
+> Superseded for current deployment status by [CP013 0.9.1 acceptance](CP013_091_ACCEPTANCE.md). The 0.9.0 checkpoint below is retained as historical evidence.
+
 # CP013 — CaracalTech integration and offline CAN analysis handoff
 
 ## Status: PARTIAL — hardware acceptance remains open
