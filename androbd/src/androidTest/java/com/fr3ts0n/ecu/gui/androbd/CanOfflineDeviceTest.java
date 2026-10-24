@@ -19,7 +19,7 @@ public class CanOfflineDeviceTest {
  private void choose(String description,String item){tapDescription(description);tap(item);}
  private AccessibilityNodeInfo filename(AccessibilityNodeInfo n){if(n==null)return null;if("android.widget.EditText".contentEquals(n.getClassName())&&n.getText()!=null&&n.getText().toString().endsWith(".csv"))return n;for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo found=filename(n.getChild(i));if(found!=null)return found;}return null;}
  @Test public void importPersistsCompareLabelsRestoreAndCsvExportsRoundtrip()throws Exception{
-  assumeTrue(Build.VERSION.SDK_INT>=29);Context context=instrument.getTargetContext();evidence=new File(context.getExternalFilesDir(null),"cp013-offline-qa");assertTrue(evidence.exists()||evidence.mkdirs());
+  assumeTrue(Build.VERSION.SDK_INT>=29);Context context=instrument.getTargetContext();android.util.Log.i("AutoDiagCsvQA","Platform CSV MIME="+android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension("csv"));evidence=new File(context.getExternalFilesDir(null),"cp013-offline-qa");assertTrue(evidence.exists()||evidence.mkdirs());
   String suffix=UUID.randomUUID().toString().substring(0,8),a="QA_SYNTHETIC_BASE_"+suffix+".csv",b="QA_SYNTHETIC_LABELED_"+suffix+".csv",exported="QA_SYNTHETIC_ROUNDTRIP_"+suffix+".csv";
   String header="timestamp_ms,can_id,format,dlc,payload_hex\n";Uri left=fixture(a,header+"10,123,STANDARD,2,1040\n20,123,STANDARD,2,1040\n"),right=fixture(b,header+"30,123,STANDARD,2,9040\n40,123,STANDARD,2,9040\n");
   try(ActivityScenario<CanWorkspaceActivity> scenario=ActivityScenario.launch(new Intent(context,CanWorkspaceActivity.class).putExtra("tab",0).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))){
