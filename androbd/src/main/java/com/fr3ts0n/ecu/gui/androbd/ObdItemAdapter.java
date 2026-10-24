@@ -200,7 +200,8 @@ class ObdItemAdapter extends ArrayAdapter<Object>
         // fill view fields with data
         
         // description text
-        holder.tvDescr.setText(String.valueOf(currPv.get(EcuDataPv.FID_DESCRIPT)));
+        Object description=currPv.get(EcuDataPv.FID_DESCRIPT);
+        holder.tvDescr.setText(description==null?"Waiting for a vehicle reply":String.valueOf(description));
         
         // format value string
         String fmtText;
@@ -249,8 +250,8 @@ class ObdItemAdapter extends ArrayAdapter<Object>
             fmtText = String.valueOf(colVal);
         }
         // set value
-        holder.tvValue.setText(fmtText);
-        holder.tvUnits.setText(currPv.getUnits());
+        holder.tvValue.setText(fmtText==null||"null".equals(fmtText)?"—":fmtText);
+        holder.tvUnits.setText(currPv.getUnits()==null?"":currPv.getUnits());
 
         return convertView;
     }

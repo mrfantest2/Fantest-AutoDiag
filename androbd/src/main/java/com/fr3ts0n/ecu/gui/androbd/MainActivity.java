@@ -282,6 +282,7 @@ public class MainActivity extends PluginManager
      * the local list view
      */
     private View mListView;
+    private volatile boolean scannerListDirty=true;
     private ScannerSurface scannerSurface;
     private String scannerMessage = "Connect an adapter deliberately. No vehicle data verified.";
     private boolean scannerWasSimulation, scannerWasFile;
@@ -482,7 +483,7 @@ public class MainActivity extends PluginManager
                         break;
 
                     case MESSAGE_UPDATE_VIEW:
-                        getListView().invalidateViews();
+                        if(scannerListDirty && getListView().isShown()){scannerListDirty=false;getListView().invalidateViews();}
                         break;
 
                     // handle state change in OBD protocol
@@ -1604,6 +1605,7 @@ public class MainActivity extends PluginManager
     @Override
     public synchronized void pvChanged(PvChangeEvent event)
     {
+        scannerListDirty=true;
         // forward PV change to the UI Activity
         Message msg = mHandler.obtainMessage(MainActivity.MESSAGE_DATA_ITEMS_CHANGED);
         if (!event.isChildEvent())

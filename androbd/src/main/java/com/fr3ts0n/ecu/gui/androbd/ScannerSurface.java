@@ -104,7 +104,8 @@ final class ScannerSurface extends LinearLayout {
   chart.update(selected);
   android.content.SharedPreferences prefs=owner.getSharedPreferences("fantest_vehicle",0);
   String vehicle=(prefs.getString("make","Generic OBD-II")+" "+prefs.getString("model","")+" "+prefs.getString("year","")).trim();
-  set(overview,vehicle+"\n\n"+s+"\n"+adapter.getCount()+" available data items\n\nAdapter identity and vehicle support are separate checks. Graphs only use samples received or loaded by the scanner.");
+  int received=0;for(int i=0;i<adapter.getCount();i++){Object o=adapter.getItem(i);if(o instanceof EcuDataPv&&((EcuDataPv)o).get(EcuDataPv.FID_VALUE)!=null)received++;}
+  set(overview,vehicle+"\n\n"+s+"\n"+received+" received data items\n\nAdapter identity and vehicle support are separate checks. Graphs only use samples received or loaded by the scanner.");
  }
  static EcuDataPv find(ObdItemAdapter adapter,int pid){for(int i=0;i<adapter.getCount();i++){Object item=adapter.getItem(i);if(item instanceof EcuDataPv){EcuDataPv pv=(EcuDataPv)item;Object id=pv.get(EcuDataPv.FID_PID);if(id instanceof Number&&((Number)id).intValue()==pid)return pv;}}return null;}
  private String format(EcuDataPv pv){
@@ -131,10 +132,11 @@ final class ScannerSurface extends LinearLayout {
   private String unit="";
   HistoryChart(){super(owner);setContentDescription("Chart of recorded scanner samples");}
   void update(EcuDataPv pv){
+   double[][] previous=samples;String previousUnit=unit;
    samples=new double[][]{new double[0],new double[0]};unit="";
    if(pv!=null){unit=String.valueOf(pv.get(EcuDataPv.FID_UNITS));Object data=pv.get(ObdItemAdapter.FID_DATA_SERIES);
     if(data instanceof XYSeries){XYSeries series=(XYSeries)data;synchronized(series){int n=series.getItemCount(),start=Math.max(0,n-240);double[] x=new double[n-start],y=new double[n-start];for(int i=start;i<n;i++){x[i-start]=series.getX(i);y[i-start]=series.getY(i);}samples=ScannerPresentation.window(x,y);}}
-   }invalidate();
+   }if(!java.util.Arrays.equals(previous[0],samples[0])||!java.util.Arrays.equals(previous[1],samples[1])||!previousUnit.equals(unit))invalidate();
   }
   @Override protected void onDraw(Canvas c){
    float left=dp(42),right=getWidth()-dp(10),top=dp(15),bottom=getHeight()-dp(25);if(right<=left||bottom<=top)return;
