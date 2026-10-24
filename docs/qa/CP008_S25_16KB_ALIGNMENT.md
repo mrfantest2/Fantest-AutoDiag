@@ -52,3 +52,6 @@ Verified Valve/Jupiter identity before install. Updated version 7 to version 8 w
 Deck APK Downloads checksum matches the CP008 SHA above. Deck Garage screenshot inspected: aligned landscape cards/navigation and readable text; Android desktop dock overlays lower content. No FATAL/ANR match in captured Deck process log. Battery 15 percent at capture.
 S25 current foreground was ChatGPT; no claim of fresh full AutoDiag UI validation on S25. User profile text was observed in earlier dump; no form changed by automation.
 No physical adapter or vehicle communication performed. VIN/DTC/PID correctness and real reconnect behavior remain pending real-car acceptance. No all-functions or stutter-free claim.
+
+### Bluetooth readiness blocker
+Deck Android Bluetooth service reports OFF, a boot-time CRASH, mEnable=true, and RemoteException while dumping Bluetooth Service. Airplane mode is 0. One normal disable/enable cycle did not recover the radio. No Bluetooth data or pairings cleared; no reboot performed during user preparation. This is a system-service blocker for Deck Bluetooth testing, not evidence of an AutoDiag transport failure. S25 Bluetooth service verified ON. Recommend S25 for first vehicle test; Deck needs system Bluetooth recovery and battery charging before Bluetooth acceptance.
