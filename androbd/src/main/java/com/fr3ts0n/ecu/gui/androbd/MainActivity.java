@@ -290,6 +290,7 @@ public class MainActivity extends PluginManager
     int scannerService(){return obdService;}
     ObdItemAdapter scannerPidAdapter(){return mPidAdapter;}
     String scannerStatus(){return scannerMessage;}
+    boolean scannerCanSave(){return ScannerPresentation.canSave(mode.name(),CommService.medium.name(),mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTED);}
     String scannerSource(){
         boolean connected=mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTED;
         String result=ScannerPresentation.source(mode.name(),CommService.medium.name(),connected);
@@ -734,6 +735,11 @@ public class MainActivity extends PluginManager
                 && (CommService.medium == CommService.MEDIUM.BLUETOOTH || CommService.medium == CommService.MEDIUM.BLE))
             manualBluetoothSelection = true;
         initSelectedMode();
+    }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration configuration){
+        super.onConfigurationChanged(configuration);
+        if(scannerSurface!=null){ScannerSurface previous=scannerSurface;setContentView(previous.originalContent());scannerSurface.restorePresentation(previous);if(currDataAdapter!=null)setListAdapter(currDataAdapter);}
     }
 
     @Override protected void onNewIntent(Intent intent){

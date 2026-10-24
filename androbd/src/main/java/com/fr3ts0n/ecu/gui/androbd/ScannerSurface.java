@@ -26,6 +26,8 @@ final class ScannerSurface extends LinearLayout {
  private final HistoryChart chart;
  private int metric=0x0c;
  private boolean listMode;
+ private Button dashboardButton,listButton,saveButton;
+ private final Button[] metricButtons=new Button[4];
  private final Runnable tick=new Runnable(){public void run(){if(owner.hasWindowFocus())refresh();postDelayed(this,500);}};
 
  ScannerSurface(MainActivity owner,View original){
@@ -43,6 +45,7 @@ final class ScannerSurface extends LinearLayout {
   boolean data=owner.scannerService()==ObdProt.OBD_SVC_DATA||owner.scannerService()==ObdProt.OBD_SVC_NONE;
   if(data){
    LinearLayout modes=row();Button dash=button("Dashboard",()->showList(false),true),list=button("All readings",()->showList(true),false);
+   dashboardButton=dash;listButton=list;
    modes.addView(dash,new LayoutParams(0,dp(44),1));LayoutParams lp=new LayoutParams(0,dp(44),1);lp.setMargins(dp(6),0,0,0);modes.addView(list,lp);addView(modes);gap(this,8);
   }
   FrameLayout body=new FrameLayout(owner);addView(body,new LayoutParams(-1,0,1));
@@ -66,24 +69,29 @@ final class ScannerSurface extends LinearLayout {
   }
   LinearLayout plot=card();chartLabel=text("Engine speed",18,INK,true);plot.addView(chartLabel);
   LinearLayout metrics=row();String[] ml={"RPM","Speed","Coolant","Voltage"};for(int i=0;i<ml.length;i++){
-   final int pid=new int[]{0x0c,0x0d,0x05,0x42}[i];Button b=button(ml[i],()->{metric=pid;refresh();},i==0);b.setTextSize(10);b.setPadding(dp(4),dp(5),dp(4),dp(5));LayoutParams bp=new LayoutParams(0,dp(40),1);bp.setMargins(dp(2),dp(6),dp(2),dp(6));metrics.addView(b,bp);
+   final int pid=new int[]{0x0c,0x0d,0x05,0x42}[i];Button b=button(ml[i],()->{metric=pid;refresh();},i==0);metricButtons[i]=b;b.setTextSize(10);b.setPadding(dp(4),dp(5),dp(4),dp(5));LayoutParams bp=new LayoutParams(0,dp(40),1);bp.setMargins(dp(2),dp(6),dp(2),dp(6));metrics.addView(b,bp);
   }plot.addView(metrics);
   chart=new HistoryChart();plot.addView(chart,new LayoutParams(-1,dp(wide?190:180)));
   plot.addView(text("Recorded samples · last 60 seconds · stored sensor units",10,MUTED,false));main.addView(plot,new LayoutParams(-1,-2));gap(main,10);
-  LinearLayout actions=row();Button save=button("Save session",()->owner.scannerAction("save"),true);actions.addView(save,new LayoutParams(0,dp(48),1));Button connect=button("Connection tools",()->owner.scannerAction("connect"),false);LayoutParams ap=new LayoutParams(0,dp(48),1);ap.setMargins(dp(8),0,0,0);actions.addView(connect,ap);main.addView(actions);
+  LinearLayout actions=row();Button save=button("Save session",()->owner.scannerAction("save"),true);saveButton=save;actions.addView(save,new LayoutParams(0,dp(48),1));Button connect=button("Connection tools",()->owner.scannerAction("connect"),false);LayoutParams ap=new LayoutParams(0,dp(48),1);ap.setMargins(dp(8),0,0,0);actions.addView(connect,ap);main.addView(actions);
   if(!wide){gap(main,12);side=main;}
   LinearLayout info=card();info.addView(text("VEHICLE / SESSION",11,CYAN,true));info.addView(new WorkspaceGraphics.Car(owner),new LayoutParams(-1,dp(100)));
   overview=text("",13,MUTED,false);info.addView(overview);side.addView(info,new LayoutParams(-1,-2));gap(side,10);
   LinearLayout safety=card();LinearLayout lock=row();lock.setGravity(Gravity.CENTER_VERTICAL);lock.addView(icon("Lock",MUTED),new LayoutParams(dp(25),dp(25)));TextView title=text("Read-only protection",16,INK,true);title.setPadding(dp(10),0,0,0);lock.addView(title);safety.addView(lock);safety.addView(text("DTC clearing, actuator commands, coding and firmware writes are disabled.",12,MUTED,false));side.addView(safety);
   showList(!data);refresh();
  }
- private void showList(boolean list){listMode=list;original.setVisibility(list?VISIBLE:GONE);dashboard.setVisibility(list?GONE:VISIBLE);}
+ private void showList(boolean list){listMode=list;original.setVisibility(list?VISIBLE:GONE);dashboard.setVisibility(list?GONE:VISIBLE);if(dashboardButton!=null){style(dashboardButton,!list);style(listButton,list);}}
+ View originalContent(){return original;}
+ void restorePresentation(ScannerSurface prior){metric=prior.metric;showList(prior.listMode);refresh();}
+ private void style(Button button,boolean selected){button.setSelected(selected);button.setTextColor(selected?BG:INK);button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x4420d4f0),panel(selected?CYAN:0xff203646),null));}
  private void session(){
   String[] actions={"Connection tools","Save session","Open saved session","Start simulated session","Disconnect / end simulation","Back to Garage"};
   new AlertDialog.Builder(owner).setTitle("Scanner session").setItems(actions,(d,i)->owner.scannerAction(new String[]{"connect","save","load","demo","stop","garage"}[i])).setNegativeButton("Cancel",null).show();
  }
  void refresh(){
-  String s=owner.scannerSource();set(source,s);source.setTextColor(s.contains("SIMULATED")||s.contains("SAVED")?YELLOW:CYAN);
+  String s=owner.scannerSource();set(source,s);
+  if(saveButton!=null){boolean allowed=owner.scannerCanSave();saveButton.setEnabled(allowed);saveButton.setAlpha(allowed?1f:.45f);}
+  int[] mp={0x0c,0x0d,0x05,0x42};for(int i=0;i<4;i++)if(metricButtons[i]!=null&&metricButtons[i].isSelected()!=(metric==mp[i]))style(metricButtons[i],metric==mp[i]);source.setTextColor(s.contains("SIMULATED")||s.contains("SAVED")?YELLOW:CYAN);
   set(detail,owner.scannerStatus());
   EcuDataPv selected=null;ObdItemAdapter adapter=owner.scannerPidAdapter();
   for(int i=0;i<pids.length;i++){
@@ -98,7 +106,7 @@ final class ScannerSurface extends LinearLayout {
   String vehicle=(prefs.getString("make","Generic OBD-II")+" "+prefs.getString("model","")+" "+prefs.getString("year","")).trim();
   set(overview,vehicle+"\n\n"+s+"\n"+adapter.getCount()+" available data items\n\nAdapter identity and vehicle support are separate checks. Graphs only use samples received or loaded by the scanner.");
  }
- static EcuDataPv find(ObdItemAdapter adapter,int pid){for(int i=0;i<adapter.getCount();i++){Object item=adapter.getItem(i);if(item instanceof EcuDataPv){EcuDataPv pv=(EcuDataPv)item;if(pv.getAsInt(EcuDataPv.FID_PID)==pid)return pv;}}return null;}
+ static EcuDataPv find(ObdItemAdapter adapter,int pid){for(int i=0;i<adapter.getCount();i++){Object item=adapter.getItem(i);if(item instanceof EcuDataPv){EcuDataPv pv=(EcuDataPv)item;Object id=pv.get(EcuDataPv.FID_PID);if(id instanceof Number&&((Number)id).intValue()==pid)return pv;}}return null;}
  private String format(EcuDataPv pv){
   Object value=pv.get(EcuDataPv.FID_VALUE),conversion=pv.get(EcuDataPv.FID_CNVID);
   try{if(value instanceof Number&&conversion instanceof Conversion[]){Conversion c=((Conversion[])conversion)[EcuDataItem.cnvSystem];if(c!=null)return c.physToPhysFmtString((Number)value,(String)pv.get(EcuDataPv.FID_FORMAT));}}catch(Exception ignored){}
@@ -131,7 +139,7 @@ final class ScannerSurface extends LinearLayout {
   @Override protected void onDraw(Canvas c){
    float left=dp(42),right=getWidth()-dp(10),top=dp(15),bottom=getHeight()-dp(25);if(right<=left||bottom<=top)return;
    paint.setShader(null);paint.setStyle(Paint.Style.FILL);paint.setTextSize(dp(10));paint.setStrokeWidth(dp(1));
-   int count=samples[0].length;double low=0,high=1;if(count>0){low=Double.POSITIVE_INFINITY;high=Double.NEGATIVE_INFINITY;for(double value:samples[1]){low=Math.min(low,value);high=Math.max(high,value);}if(low==high){low-=1;high+=1;}double pad=(high-low)*.1;low-=pad;high+=pad;}
+   int count=samples[0].length;double low=0,high=metric==0x0c?4000:metric==0x42?16:120;if(count>0){low=Double.POSITIVE_INFINITY;high=Double.NEGATIVE_INFINITY;for(double value:samples[1]){low=Math.min(low,value);high=Math.max(high,value);}if(low==high){low-=1;high+=1;}double pad=(high-low)*.1;low-=pad;high+=pad;}
    for(int i=0;i<=4;i++){float y=top+(bottom-top)*i/4;paint.setColor(0xff29404f);c.drawLine(left,y,right,y,paint);paint.setColor(MUTED);c.drawText(String.format(java.util.Locale.US,"%.0f",high-(high-low)*i/4),0,y+dp(3),paint);}
    for(int i=0;i<=4;i++){float x=left+(right-left)*i/4;paint.setColor(0xff243846);c.drawLine(x,top,x,bottom,paint);paint.setColor(MUTED);c.drawText(String.valueOf(60-i*15),x-dp(4),bottom+dp(16),paint);}
    if(count<2){paint.setColor(MUTED);paint.setTextSize(dp(12));String message=count==0?"No recorded samples":"Waiting for more samples";c.drawText(message,left+(right-left-paint.measureText(message))/2,top+(bottom-top)/2,paint);return;}
