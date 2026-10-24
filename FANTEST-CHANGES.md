@@ -14,3 +14,8 @@ Fantest AutoDiag 0.1.0-core, derived from AndrOBD V2.7.10 by fr3ts0n and contrib
 
 
 0.6.0-cp006-bluetooth: Classic inquiry and Android system pairing; BLE discovery with service/RSSI evidence; bounded discovery/connect timeouts; cancellation and user-driven reconnection; ELM327/STN identity and read-only outbound command guard. Hardened legacy scanner startup, replaced the oversized logo with an honest offline diagnostic workspace, and labelled simulated/saved/cached data. 153 JVM tests pass; Deck-only UI and discovery evidence documented in docs/qa/2026-10-24-cp006-bluetooth-integration.md. Physical OBD/vehicle and enhanced brand compatibility remain unverified.
+
+
+0.8.1-cp011-caracaltech (2026-10-25, modified by CaracalTech Motors (caracaltechmotors.com)): read-only adapter guard extended from Bluetooth to the USB serial and Wi-Fi transports; wire policy allows manufacturer read services (KWP 12/13/17/18/1A/21, UDS 19/22, 3E, session 10 01/03 only) and keeps writes, actuators, clearing, security access and programming blocked; DBC Motorola start-bit decoding fixed; hardware probes moved to debug builds; overlay permission removed; armeabi-v7a added. See NOTICE-CaracalTech.md.
+
+0.9.0-cp013-offline-analysis (2026-10-25): integrate persistent external CAN recordings and offline byte-change comparison into the main package; retain CaracalTech attribution and DBC fixes; strict integration keeps ECU session changes / TesterPresent blocked, protects USB final byte writes, excludes probe implementations from release, includes exact plugin source. Original CP012 diagnostic package and artifacts preserved. Manufacturer profile compatibility and TOPDON raw CAN remain unverified.

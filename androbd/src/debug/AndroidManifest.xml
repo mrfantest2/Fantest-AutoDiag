@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug-only hardware probes (CaracalTech Motors (caracaltechmotors.com), 2026-10-25).
+  These activities talk to one hard-coded adapter (38:D6:E0:05:F9:D4) and are engineering tools, so they
+  are declared only in debug builds. They stay exported here so `adb shell am start` QA keeps working;
+  release builds do not contain them at all.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name="com.fr3ts0n.ecu.gui.androbd.ElmCompatibilityProbeActivity" android:exported="true" />
+        <activity android:name="com.fr3ts0n.ecu.gui.androbd.TopdonSdpProbeActivity" android:exported="true" />
+        <activity android:name="com.fr3ts0n.ecu.gui.androbd.TopdonRfcommProbeActivity" android:exported="true" />
+    </application>
+</manifest>

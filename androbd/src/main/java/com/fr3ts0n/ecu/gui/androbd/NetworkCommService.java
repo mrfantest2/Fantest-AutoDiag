@@ -15,6 +15,8 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston,
  * MA 02111-1307 USA
  *
+ * Modified 2026-10-25 by CaracalTech Motors (caracaltechmotors.com): Wi-Fi adapters now pass through
+ * the same adapter-identity gate and read-only command guard as the Bluetooth transports.
  */
 
 package com.fr3ts0n.ecu.gui.androbd;
@@ -38,6 +40,8 @@ public class NetworkCommService
 	private Socket mSocket;
 	/** communication stream handler */
 	private final StreamHandler ser = new StreamHandler();
+	private final BluetoothIdentityGate identityGate = new BluetoothIdentityGate();
+	private final BluetoothCommandWriter guardedWriter = new BluetoothCommandWriter(identityGate, ser);
 	private Thread serThread;
 
 	/** default constructor */
@@ -55,7 +59,16 @@ public class NetworkCommService
 	public NetworkCommService(Context context, Handler handler)
 	{
 		super(context, handler);
-		ser.setMessageHandler(elm);
+		ser.setMessageHandler(buffer -> {
+			BluetoothIdentityGate.Result result = identityGate.onResponse(new String(buffer));
+			if (result == BluetoothIdentityGate.Result.WAIT) return 0;
+			if (result == BluetoothIdentityGate.Result.REJECTED) {
+				connectionRejected("Wi-Fi device did not report a supported ELM327/STN adapter identity. No vehicle requests were sent.");
+				return 0;
+			}
+			if (result == BluetoothIdentityGate.Result.VERIFIED) adapterIdentityVerified(identityGate.identity());
+			return elm.handleTelegram(buffer);
+		});
 	}
 
 	@Override
@@ -63,7 +76,7 @@ public class NetworkCommService
 	{
 		log.fine("start");
 		// set up protocol handlers
-		elm.addTelegramWriter(ser);
+		elm.addTelegramWriter(guardedWriter);
 		// create communication thread
 		serThread = new Thread(this);
 		serThread.start();
@@ -73,7 +86,7 @@ public class NetworkCommService
 	public void stop()
 	{
 		log.fine("stop");
-		elm.removeTelegramWriter(ser);
+		elm.removeTelegramWriter(guardedWriter);
 		// close socket
 		try
 		{
@@ -88,8 +101,8 @@ public class NetworkCommService
 	@Override
 	public void write(byte[] out)
 	{
-		// forward message to stream handler
-		ser.writeTelegram(new String(out).toCharArray());
+		// forward message through the read-only guard (never straight to the socket)
+		if(out!=null)guardedWriter.writeTelegram(new String(out,java.nio.charset.StandardCharsets.US_ASCII).trim().toCharArray());
 	}
 
 	@Override
@@ -151,6 +164,7 @@ public class NetworkCommService
 	 */
 	public void connect(Object device, int portNum)
 	{
+		identityGate.reset();
 		new ConnectThread(this, String.valueOf(device), portNum).start();
 	}
 

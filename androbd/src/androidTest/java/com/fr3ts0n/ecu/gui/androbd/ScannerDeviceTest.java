@@ -67,10 +67,10 @@ public class ScannerDeviceTest {
      // Simulator can offer a synthetic ECU choice. Choosing it never reaches hardware.
      AccessibilityNodeInfo r=root();
      for(AccessibilityNodeInfo n:r.findAccessibilityNodeInfosByText("0x7E8"))if(n.getText()!=null&&n.getText().toString().startsWith("0x7E8")){AccessibilityNodeInfo t=n;while(t!=null&&!t.isClickable())t=t.getParent();if(t!=null)t.performAction(AccessibilityNodeInfo.ACTION_CLICK);}
-     final boolean[] seen={false};scenario.onActivity(a->{for(int i=0;i<a.scannerPidAdapter().getCount();i++){Object o=a.scannerPidAdapter().getItem(i);if(o instanceof com.fr3ts0n.ecu.EcuDataPv&&((com.fr3ts0n.ecu.EcuDataPv)o).get(com.fr3ts0n.ecu.EcuDataPv.FID_VALUE) instanceof Number)seen[0]=true;}});
+     final boolean[] seen={false};scenario.onActivity(a->{for(int i=0;i<a.scannerPidAdapter().getCount();i++){Object o=a.scannerPidAdapter().getItem(i);if(o instanceof com.fr3ts0n.ecu.EcuDataPv){com.fr3ts0n.ecu.EcuDataPv pv=(com.fr3ts0n.ecu.EcuDataPv)o;Object id=pv.get(com.fr3ts0n.ecu.EcuDataPv.FID_PID);Object series=pv.get(ObdItemAdapter.FID_DATA_SERIES);if(id instanceof Number&&((Number)id).intValue()==0x0c&&pv.get(com.fr3ts0n.ecu.EcuDataPv.FID_VALUE) instanceof Number&&series instanceof org.achartengine.model.XYSeries&&((org.achartengine.model.XYSeries)series).getItemCount()>=2)seen[0]=true;}}});
      numeric=seen[0];if(numeric)break;SystemClock.sleep(200);
     }
-    assertTrue("Simulator must supply actual engine numeric PVs",numeric);SystemClock.sleep(1200);
+    assertTrue("Simulator must supply repeated RPM samples through the real engine",numeric);SystemClock.sleep(1200);
     assertTrue(capture("simulated-dashboard").contains("SIMULATED DATA"));
     scenario.onActivity(a->assertFalse("Simulation must not enable vehicle evidence saving",a.scannerCanSave()));
     tap("All readings");capture("simulated-readings");tap("Dashboard");

@@ -14,10 +14,10 @@ android {
     defaultConfig {
         applicationId 'win.fantest.autodiag'
         minSdkVersion 26
-        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        ndk { abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86_64' }
         targetSdkVersion 36
-        versionCode 10
-        versionName '0.8.0-cp010-scanner'
+        versionCode 13
+        versionName '0.9.0-cp013-offline-analysis'
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 

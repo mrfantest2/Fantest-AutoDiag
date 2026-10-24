@@ -26,6 +26,7 @@ final class ScannerSurface extends LinearLayout {
  private final HistoryChart chart;
  private int metric=0x0c;
  private boolean listMode;
+ private String monitoredPids="";
  private Button dashboardButton,listButton,saveButton;
  private final Button[] metricButtons=new Button[4];
  private final Runnable tick=new Runnable(){public void run(){if(owner.hasWindowFocus())refresh();postDelayed(this,500);}};
@@ -38,6 +39,7 @@ final class ScannerSurface extends LinearLayout {
   source=text("OFFLINE / CACHED",11,CYAN,true);source.setPadding(dp(10),dp(7),dp(10),dp(7));source.setBackground(panel(0xff123246));top.addView(source,new LayoutParams(0,-2,1));
   Button session=button("Session",this::session,false);LayoutParams sp=new LayoutParams(dp(96),dp(44));sp.setMargins(dp(8),0,0,0);top.addView(session,sp);addView(top);
   detail=text("Connect deliberately to read vehicle data.",11,MUTED,false);addView(detail);
+  LinearLayout workspace=row();for(String name:new String[]{"Scanner","CAN Listener","Signal Finder"}){Button b=button(name,()->{if(name.equals("Scanner"))return;owner.scannerAction(name.equals("CAN Listener")?"can":"finder");},name.equals("Scanner"));LayoutParams p=new LayoutParams(0,dp(44),1);p.setMargins(dp(2),dp(4),dp(2),dp(6));workspace.addView(b,p);}addView(workspace);
   HorizontalScrollView navScroll=new HorizontalScrollView(owner);navScroll.setHorizontalScrollBarEnabled(false);
   LinearLayout nav=row();String[] labels={"Live data","Vehicle info","Fault codes","Freeze frame"};int[] services={1,9,3,2};
   for(int i=0;i<labels.length;i++){final int svc=services[i];Button b=button(labels[i],()->owner.scannerSelectService(svc),owner.scannerService()==svc);b.setTextSize(12);LayoutParams bp=new LayoutParams(-2,dp(46));bp.setMargins(0,dp(4),dp(6),dp(8));nav.addView(b,bp);}
@@ -90,6 +92,11 @@ final class ScannerSurface extends LinearLayout {
  }
  void refresh(){
   String s=owner.scannerSource();set(source,s);
+  if(isAttachedToWindow()&&owner.hasWindowFocus()){
+   java.util.Set<Integer> visible=new java.util.TreeSet<>();
+   if(!listMode&&owner.scannerService()==1&&(s.equals("SIMULATED DATA")||s.equals("ADAPTER SESSION")))for(int pid:pids)if(find(owner.scannerPidAdapter(),pid)!=null)visible.add(pid);
+   String signature=visible.toString();if(!signature.equals(monitoredPids)){ObdProt.resetFixedPid();if(!visible.isEmpty())MainActivity.setFixedPids(visible);monitoredPids=signature;}
+  }
   if(saveButton!=null){boolean allowed=owner.scannerCanSave();saveButton.setEnabled(allowed);saveButton.setAlpha(allowed?1f:.45f);}
   int[] mp={0x0c,0x0d,0x05,0x42};for(int i=0;i<4;i++)if(metricButtons[i]!=null&&metricButtons[i].isSelected()!=(metric==mp[i]))style(metricButtons[i],metric==mp[i]);source.setTextColor(s.contains("SIMULATED")||s.contains("SAVED")?YELLOW:CYAN);
   set(detail,owner.scannerStatus());
@@ -114,7 +121,8 @@ final class ScannerSurface extends LinearLayout {
   return String.valueOf(value);
  }
  @Override protected void onAttachedToWindow(){super.onAttachedToWindow();post(tick);}
- @Override protected void onDetachedFromWindow(){removeCallbacks(tick);super.onDetachedFromWindow();}
+ @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)monitoredPids="";}
+ @Override protected void onDetachedFromWindow(){removeCallbacks(tick);ObdProt.resetFixedPid();super.onDetachedFromWindow();}
  private void set(TextView view,String value){if(value==null)value="";if(!value.contentEquals(view.getText()))view.setText(value);}
  private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
  private LinearLayout row(){LinearLayout l=new LinearLayout(owner);l.setOrientation(HORIZONTAL);return l;}

@@ -34,10 +34,24 @@ public class BluetoothCommandWriterTest {
         RecordingWriter serial = new RecordingWriter();
         BluetoothCommandWriter writer = new BluetoothCommandWriter(gate, serial);
         writer.writeTelegram("ATI".toCharArray()); gate.onResponse("ELM327v1.5");
-        for (String value : new String[]{"04", "0801", "2E123400", "31010001", "2701", "1101", "0100\r04", "ATWM1234", "XYZ"})
+        for (String value : new String[]{"1001", "1003", "1083", "3E00", "3E80", "22F19", "04", "0801", "2E123400", "31010001", "2701", "1101", "0100\r04", "ATWM1234", "XYZ"})
             assertEquals(value, 0, writer.writeTelegram(value.toCharArray()));
         assertEquals(List.of("ATI"), serial.sent);
     }
+    // CaracalTech Motors (caracaltechmotors.com) 2026-10-25: manufacturer READ services pass; FANTEST strict integration blocks session/keepalive commands.
+    @Test public void verifiedAdapterReceivesManufacturerReadServices() {
+        BluetoothIdentityGate gate = new BluetoothIdentityGate();
+        RecordingWriter serial = new RecordingWriter();
+        BluetoothCommandWriter writer = new BluetoothCommandWriter(gate, serial);
+        writer.writeTelegram("ATI".toCharArray()); gate.onResponse("ELM327v1.5");
+        for (String value : new String[]{"21F1", "2101", "2144", "22F190", "1902FF", "1A90", "1800FF00",
+                                         "ATSH7E0"})
+            assertEquals(value, value.length(), writer.writeTelegram(value.toCharArray()));
+        for (String value : new String[]{"1001", "1003", "1083", "3E00", "3E80", "22F19", "1002", "1082", "10", "1401", "2EF19011", "2F010103", "301F0080",
+                                         "3101FF00", "3401", "3601", "2C01", "2801", "8502", "3B01"})
+            assertEquals(value, 0, writer.writeTelegram(value.toCharArray()));
+    }
+
     @Test public void reconnectRequiresFreshAdapterIdentity() {
         BluetoothIdentityGate gate = new BluetoothIdentityGate();
         RecordingWriter serial = new RecordingWriter();

@@ -8,7 +8,12 @@ import com.fr3ts0n.ecu.prot.obd.ObdProt;
 import java.util.Locale;
 import java.util.UUID;
 
-/** Shared policy for adapter hints, retries and the read-only scanner surface. */
+/**
+ * Shared policy for adapter hints, retries and the read-only scanner surface.
+ *
+ * Modified 2026-10-25 by CaracalTech Motors (caracaltechmotors.com): added isSafeRequest(), the
+ * wire-level read-only check now shared by every transport (Classic, BLE, USB serial, Wi-Fi).
+ */
 final class BluetoothAdapterPolicy {
     static final long CONNECT_TIMEOUT_MS = 15_000L;
     static final int MAX_RETRIES = 2;
@@ -38,6 +43,34 @@ final class BluetoothAdapterPolicy {
             case ObdProt.OBD_SVC_NONE:
             case ObdProt.OBD_SVC_CLEAR_CODES:
             case ObdProt.OBD_SVC_CTRL_MODE:
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Wire-level read-only check for one raw hex request (spaces already removed).
+     * Standard OBD modes go through isSafeService(). Manufacturer data reads are permitted after adapter identity verification;
+     * application support and vehicle compatibility remain separate checks (e.g. Hyundai 21 F1,
+     * Toyota 21 01 / 21 44, UDS 22 F190 VIN):
+     *   0x12/0x13/0x17/0x18 KWP freeze-frame and DTC reads, 0x19 UDS ReadDTCInformation,
+     *   0x1A KWP ReadEcuIdentification, 0x21 KWP ReadDataByLocalIdentifier,
+     *   0x22 UDS ReadDataByIdentifier.
+     *   FANTEST integration keeps 0x10 session control and 0x3E keepalive blocked in strict mode.
+     * Everything else stays blocked: 04 08 11 14 27 28 2C 2E 2F 30 31 34-37 3B 3D 85 87 ...
+     */
+    static boolean isSafeRequest(String hex) {
+        if (hex == null || hex.length() < 2 || !hex.matches("[0-9A-Fa-f]+")) return false;
+        int service = Integer.parseInt(hex.substring(0, 2), 16);
+        if (isSafeService(service)) return true;
+        if ((hex.length() & 1) != 0) return false;
+        switch (service) {
+            case 0x12: case 0x13: case 0x17: case 0x18: case 0x19: case 0x1A:
+            return true;
+            case 0x21: return hex.length() >= 4;
+            case 0x22: return hex.length() >= 6 && (hex.length()-2)%4==0;
+            // FANTEST integration: session changes (10) and keepalive (3E) are not reads.
+            case 0x10: case 0x3E: return false;
             default:
                 return false;
         }

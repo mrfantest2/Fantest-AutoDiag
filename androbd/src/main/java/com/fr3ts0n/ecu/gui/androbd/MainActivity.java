@@ -273,7 +273,7 @@ public class MainActivity extends PluginManager
      * Member object for the BT comm services
      */
     private CommService mCommService = null;
-    
+
     /**
      * file helper
      */
@@ -305,6 +305,7 @@ public class MainActivity extends PluginManager
         setObdService(service,title);
     }
     void scannerAction(String action){
+        if("can".equals(action)||"finder".equals(action)){startActivity(new Intent(this,CanWorkspaceActivity.class).putExtra("tab","finder".equals(action)?1:0).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));return;}
         if("connect".equals(action)){
             if(mode==MODE.DEMO || (mCommService!=null&&(mCommService.getState()==CommService.STATE.CONNECTED||mCommService.getState()==CommService.STATE.CONNECTING))){Toast.makeText(this,"End the current session before choosing another adapter.",Toast.LENGTH_LONG).show();return;}
             new AlertDialog.Builder(this).setTitle("Adapter transport").setItems(new String[]{"Bluetooth Classic / BLE","USB adapter"},(d,i)->{if(i==0)openConnectionTools(null);else{CommService.medium=CommService.MEDIUM.USB;manualBluetoothSelection=true;initSelectedMode();}}).setNegativeButton("Cancel",null).show();return;
@@ -683,7 +684,7 @@ public class MainActivity extends PluginManager
 
         // set content view
         setContentView(R.layout.startup_layout);
-        
+
         // Ensure menus are properly created and visible
         invalidateOptionsMenu();
 
@@ -877,7 +878,7 @@ public class MainActivity extends PluginManager
 
         // stop data display update timer
         updateTimer.cancel();
-        
+
         // Clean up resources to prevent memory leaks
         ModernUiUtils.optimizeListView(getListView());
     }
@@ -942,7 +943,7 @@ public class MainActivity extends PluginManager
         {
             mCommService.stop();
         }
-        
+
         // Bluetooth radio state belongs to the user; do not disable it on scanner exit.
 
         log.info(String.format("%s %s finished",
@@ -1019,13 +1020,13 @@ public class MainActivity extends PluginManager
 
     /**
      * Handler for options menu creation event
-     * 
+     *
      * Creates the main application menu with organized access to key features:
      * - Connection management (connect/disconnect to OBD adapter)
-     * - Data operations (save/load measurement data) 
+     * - Data operations (save/load measurement data)
      * - Settings and configuration
      * - OBD diagnostic services (submenu)
-     * 
+     *
      * Menu structure is compatible with Android 4.1+ and uses standard
      * Android menu components for maximum maintainability.
      */
@@ -1043,22 +1044,22 @@ public class MainActivity extends PluginManager
         MainActivity.menu = menu;
         // update menu item status for current conversion system
         setConversionSystem(EcuDataItem.cnvSystem);
-        
+
         // Ensure menus are properly visible based on current mode
         updateMenuVisibility();
-        
+
         return true;
     }
 
     /**
      * Handler for Options menu selection
-     * 
+     *
      * Handles menu item selections with organized functionality:
      * - Connection Management: Connect/disconnect to OBD adapters
-     * - Data Export: Save and load measurement data  
+     * - Data Export: Save and load measurement data
      * - Settings: Access application and OBD configuration
      * - Diagnostics: OBD service functions for vehicle diagnostics
-     * 
+     *
      * Menu structure provides direct access to key features from any screen.
      * Compatible with Android 4.1+ using standard menu handling.
      */
@@ -1829,7 +1830,7 @@ public class MainActivity extends PluginManager
      * Set enabled state for a specified menu item
      * This includes visual feedback by shading disabled items to clearly
      * indicate their state to users.
-     * 
+     *
      * Used to dynamically enable/disable menu options based on:
      * - Connection status (enable diagnostic functions when connected)
      * - Data availability (enable freeze frames when fault codes exist)
@@ -1861,10 +1862,10 @@ public class MainActivity extends PluginManager
     /**
      * Set visibility state for a specified menu item
      * Used to show/hide menu items based on application context.
-     * 
+     *
      * Examples:
      * - Show "Connect" when disconnected, hide when connected
-     * - Show "Disconnect" when connected, hide when disconnected  
+     * - Show "Disconnect" when connected, hide when disconnected
      * - Show diagnostic options only when adapter is connected
      *
      * @param id      ID of menu item to modify
@@ -1888,7 +1889,7 @@ public class MainActivity extends PluginManager
     private void updateMenuVisibility()
     {
         if (menu == null) return;
-        
+
         switch (mode)
         {
             case OFFLINE:
@@ -1908,7 +1909,7 @@ public class MainActivity extends PluginManager
                 setMenuItemVisible(R.id.disconnect, true);
                 setMenuItemEnable(R.id.obd_services, true);
                 break;
-                
+
             default:
                 // Default visibility for other modes
                 break;
@@ -2659,7 +2660,7 @@ public class MainActivity extends PluginManager
 
         mode = MODE.ONLINE;
         // Menu visibility will be handled by updateMenuVisibility() call in setMode
-        
+
         setMenuItemEnable(R.id.obd_services, true);
         // display connection status
         setStatus(getString(R.string.title_connected_to, mConnectedDeviceName));

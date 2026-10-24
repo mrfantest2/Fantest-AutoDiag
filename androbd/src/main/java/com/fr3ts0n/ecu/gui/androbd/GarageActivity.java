@@ -306,11 +306,11 @@ public final class GarageActivity extends Activity {
     private void clickable(View view,String description,Runnable callback){view.setContentDescription(description);view.setFocusable(true);view.setClickable(true);view.setOnClickListener(v->callback.run());view.setOnFocusChangeListener((v,focus)->v.setAlpha(focus?.72f:1f));}
     private void spaceHorizontal(LinearLayout row,int width){View v=new View(this);row.addView(v,new LinearLayout.LayoutParams(dp(width),1));}
     private void showMore() {
-        String[] labels={TABS[5],TABS[3],TABS[6],TABS[7]};
+        String[] labels={TABS[5],TABS[3],TABS[6],TABS[7],"CAN Listener","Signal Finder"};
         int[] pages={5,3,6,7};
         new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert)
             .setTitle("Settings & tools")
-            .setItems(labels,(dialog,which)->{selected=pages[which];render();})
+            .setItems(labels,(dialog,which)->{if(which>=4){startActivity(new Intent(this,CanWorkspaceActivity.class).putExtra("tab",which-4));return;}selected=pages[which];render();})
             .show();
     }
     private void connection(LinearLayout page) {
@@ -344,6 +344,9 @@ public final class GarageActivity extends Activity {
         c.addView(label("Derived from AndrOBD V2.7.10 by fr3ts0n and contributors, GPL-3.0. Original engine, copyright and licence are retained. Complete corresponding source is available in the project repository.",16,MUTED,false));
         addAction(c,"Source & GPL licence",()->open("https://github.com/mrfantest2/Fantest-AutoDiag"),true,"about_source");
         addAction(c,"AndrOBD upstream",()->open("https://github.com/fr3ts0n/AndrOBD"),false,"about_upstream");
+        // CaracalTech Motors (caracaltechmotors.com) 2026-10-25: modification notice (GPL-3.0 section 5a)
+        c.addView(label("Read-only safety guard on all adapter transports and DBC signal decoder revised by CaracalTech Motors, 25 Oct 2026.",16,MUTED,false));
+        addAction(c,"CaracalTech Motors",()->open("https://caracaltechmotors.com"),false,"about_caracaltech");
         LinearLayout status=card(page,"ENGINEERING CHECKPOINT");
         status.addView(label("Responsive workspace preview. Live vehicle compatibility, enhanced coding, flashing and frame-time performance are not verified.",16,MUTED,false));
     }

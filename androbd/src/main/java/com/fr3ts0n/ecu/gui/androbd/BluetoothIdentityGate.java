@@ -3,7 +3,13 @@ package com.fr3ts0n.ecu.gui.androbd;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Verifies adapter-reported ELM/STN identity after an explicit Bluetooth connection. */
+/**
+ * Verifies adapter-reported ELM/STN identity after an explicit connection.
+ *
+ * Modified 2026-10-25 by CaracalTech Motors (caracaltechmotors.com): diagnostic requests are now
+ * checked with BluetoothAdapterPolicy.isSafeRequest() (manufacturer data reads allowed; FANTEST strict integration
+ * keeps DiagnosticSessionControl and TesterPresent blocked), and the gate is used by the USB serial and Wi-Fi transports as well.
+ */
 final class BluetoothIdentityGate {
     enum Result { PASS_THROUGH, WAIT, VERIFIED, REJECTED }
 
@@ -61,8 +67,7 @@ final class BluetoothIdentityGate {
         if (identity == null) return false;
         if (value.matches("AT(?:WS|PC|D|LP|DP|MA|E[01]|L[01]|S[01]|H[01]|SP[0-9A-C]|SPA[0-9A-C]|AT[012]|ST[0-9A-F]{2}|SH[0-9A-F]{3,8}|CRA(?:[0-9A-F]{3,8})?)")) return true;
         if (!value.matches("[0-9A-F]{2,}")) return false;
-        try { return BluetoothAdapterPolicy.isSafeService(Integer.parseInt(value.substring(0, 2), 16)); }
-        catch (NumberFormatException e) { return false; }
+        return BluetoothAdapterPolicy.isSafeRequest(value);
     }
 
     synchronized String identity() { return identity; }

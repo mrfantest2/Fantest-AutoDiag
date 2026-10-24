@@ -21,6 +21,17 @@ public class BluetoothAdapterPolicyTest {
         assertFalse(BluetoothAdapterPolicy.isSafeService(ObdProt.OBD_SVC_CTRL_MODE));
     }
 
+    // CaracalTech Motors (caracaltechmotors.com) 2026-10-25: wire-level read-only policy shared by all transports.
+    @Test public void wirePolicyAllowsReadsOnly() {
+        for (String ok : new String[]{"0100", "010C1", "03", "0902", "0A", "2101", "21F1", "22F190", "190209",
+                                      "1A90", "12", "13", "1700", "1800FF00"})
+            assertTrue(ok, BluetoothAdapterPolicy.isSafeRequest(ok));
+        for (String bad : new String[]{"1001", "1003", "1083", "3E00", "3E80", "22F19", "04", "0801", "1002", "1082", "10", "1101", "14FFFFFF", "2701", "2801",
+                                       "2C0101", "2E123400", "2F010103", "301F0080", "31010001", "3401", "3601",
+                                       "3701", "3B01", "3D", "8502", "87", "", "0", "XY", null})
+            assertFalse(String.valueOf(bad), BluetoothAdapterPolicy.isSafeRequest(bad));
+    }
+
     @Test public void retryIsBoundedAndBacksOff() {
         assertEquals(500L, BluetoothAdapterPolicy.retryDelayMs(0));
         assertEquals(1500L, BluetoothAdapterPolicy.retryDelayMs(1));

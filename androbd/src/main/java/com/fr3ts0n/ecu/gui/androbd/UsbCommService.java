@@ -15,6 +15,8 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston,
  * MA 02111-1307 USA
  *
+ * Modified 2026-10-25 by CaracalTech Motors (caracaltechmotors.com): USB serial adapters now pass
+ * through the same adapter-identity gate and read-only command guard as the Bluetooth transports.
  */
 
 package com.fr3ts0n.ecu.gui.androbd;
@@ -48,6 +50,7 @@ public class UsbCommService extends CommService
 {
 	private static UsbSerialPort sPort = null;
 	private SerialInputOutputManager mSerialIoManager;
+	private final BluetoothIdentityGate identityGate = new BluetoothIdentityGate();
 	public static final String INTENT_ACTION_GRANT_USB = ".GRANT_USB";
 
 	public static final String PREF_KEY_BAUDRATE = "comm_baudrate";
@@ -87,7 +90,17 @@ public class UsbCommService extends CommService
 							try
 							{
 								if(!message.isEmpty())
-								{ elm.handleTelegram(message.toCharArray()); }
+								{
+									BluetoothIdentityGate.Result gate = identityGate.onResponse(message);
+									if (gate == BluetoothIdentityGate.Result.REJECTED)
+									{
+										message = "";
+										connectionRejected("USB device did not report a supported ELM327/STN adapter identity. No vehicle requests were sent.");
+										return;
+									}
+									if (gate == BluetoothIdentityGate.Result.VERIFIED) adapterIdentityVerified(identityGate.identity());
+									if (gate != BluetoothIdentityGate.Result.WAIT) elm.handleTelegram(message.toCharArray());
+								}
 							}
 							catch (Exception ex)
 							{
@@ -123,6 +136,7 @@ public class UsbCommService extends CommService
 	public void connect(Object device, boolean secure)
 	{
 		setState(STATE.CONNECTING);
+		identityGate.reset();
 		setDevice((UsbSerialPort)device);
 		start();
 	}
@@ -170,7 +184,7 @@ public class UsbCommService extends CommService
                 connectionFailed();
                 return;
             }
-			
+
 			// Request runtime permission to access USB serial port
 			UsbDevice device = sPort.getDriver().getDevice();
 			String intentStr = mContext.getPackageName() + INTENT_ACTION_GRANT_USB;
@@ -251,6 +265,11 @@ public class UsbCommService extends CommService
 	@Override
 	public void write(byte[] out)
 	{
+        // FANTEST integration: protect the final byte-write boundary too.
+        if(out==null)return;
+        String command=new String(out,java.nio.charset.StandardCharsets.US_ASCII).trim();
+        if(!identityGate.allowsCommand(command))return;
+        out=(command.replace(" ","").replace("\t","")+"\r").getBytes(java.nio.charset.StandardCharsets.US_ASCII);
 		log.finer("TX: " +ProtUtils.hexDumpBuffer(new String(out).toCharArray()));
 		try
 		{
@@ -266,6 +285,8 @@ public class UsbCommService extends CommService
 	@Override
 	public int writeTelegram(char[] buffer)
 	{
+		// read-only guard: identity first, then read-only diagnostic services only
+		if (buffer == null || !identityGate.allowsCommand(new String(buffer))) return 0;
 		String tgm = String.valueOf(buffer) + "\r";
 		write(tgm.getBytes());
 		return buffer.length;
