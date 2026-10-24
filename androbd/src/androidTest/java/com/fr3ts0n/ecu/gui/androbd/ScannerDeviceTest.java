@@ -30,7 +30,7 @@ public class ScannerDeviceTest {
  private boolean click(String text){
   AccessibilityNodeInfo r=root();
   for(AccessibilityNodeInfo node:r.findAccessibilityNodeInfosByText(text)){
-   if(text.contentEquals(node.getText())&&node.isEnabled()){
+   if(node.getText()!=null&&text.equalsIgnoreCase(node.getText().toString())&&node.isEnabled()){
     AccessibilityNodeInfo target=node;
     while(target!=null&&!target.isClickable())target=target.getParent();
     if(target!=null&&target.performAction(AccessibilityNodeInfo.ACTION_CLICK)){SystemClock.sleep(250);return true;}
