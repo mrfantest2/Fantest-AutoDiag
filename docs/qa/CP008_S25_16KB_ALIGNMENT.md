@@ -44,3 +44,11 @@ PR #1 remains draft; main untouched. Existing CP006/0.5.1 archives retained.
 MASTER: C:\Projects\FantestAutoDiag-Artifacts\CP008-16kb-S25
 Build logs: C:\Projects\FantestAutoDiag-Artifacts\CP008-build.log and CP008-clean-source-build.log.
 S25: /sdcard/Download/Fantest-AutoDiag-0.6.1/Fantest-AutoDiag-0.6.1-cp008-16kb.apk.
+
+## Pre-car checkpoint (2026-10-24)
+First vehicle identified from user-supplied registration: Mitsubishi Attrage, model year 2021, Thailand origin. Registration identifiers intentionally excluded.
+Steam Deck rediscovered through LAN ADB at 192.168.1.238:5555; former Tailscale endpoint timed out and RDC agent was offline.
+Verified Valve/Jupiter identity before install. Updated version 7 to version 8 with install -r successfully. Garage cold launch 528 ms. Bluetooth Scan and Connect permissions granted on both S25 and Deck.
+Deck APK Downloads checksum matches the CP008 SHA above. Deck Garage screenshot inspected: aligned landscape cards/navigation and readable text; Android desktop dock overlays lower content. No FATAL/ANR match in captured Deck process log. Battery 15 percent at capture.
+S25 current foreground was ChatGPT; no claim of fresh full AutoDiag UI validation on S25. User profile text was observed in earlier dump; no form changed by automation.
+No physical adapter or vehicle communication performed. VIN/DTC/PID correctness and real reconnect behavior remain pending real-car acceptance. No all-functions or stutter-free claim.
