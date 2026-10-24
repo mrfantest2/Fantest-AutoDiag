@@ -1,6 +1,9 @@
 package com.fr3ts0n.ecu.gui.androbd;
 
 import android.app.*;
+import android.Manifest;
+import android.bluetooth.BluetoothAdapter;
+import android.content.pm.PackageManager;
 import android.os.*;
 import android.content.*;
 import android.graphics.Color;
@@ -53,9 +56,23 @@ public final class GarageActivity extends Activity {
         super.onPause();
     }
     private void refreshUsbPresence() {
-        String status=com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.summary(this);
+        String status=adapterSummary();
         if(adapterStatus!=null) adapterStatus.setText(status);
         if(railStatus!=null) railStatus.setText("ADAPTER\n"+status);
+    }
+    private String adapterSummary() {
+        String usb=com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.summary(this);
+        BluetoothAdapter adapter=BluetoothAdapter.getDefaultAdapter();
+        String bt="unavailable";
+        if(adapter!=null) {
+            if(Build.VERSION.SDK_INT>=31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED) {
+                bt="permission required";
+            } else {
+                try { bt=adapter.isEnabled()?"radio on · not connected":"radio off"; }
+                catch(SecurityException e) { bt="permission required"; }
+            }
+        }
+        return "USB · " + usb + "\nBluetooth · " + bt;
     }
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putInt("selected",selected);
@@ -103,7 +120,7 @@ public final class GarageActivity extends Activity {
             spacer(rail,24);
             for(int i=0;i<TABS.length;i++) addNavigation(rail,i,false);
             spacer(rail,24);
-            railStatus=label("ADAPTER\n"+com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.summary(this),13,MUTED,false);
+            railStatus=label("ADAPTER\n"+adapterSummary(),13,MUTED,false);
             rail.addView(railStatus);
             railScroll.addView(rail);
             body.addView(railScroll,new LinearLayout.LayoutParams(dp(184),-1));
@@ -172,8 +189,8 @@ public final class GarageActivity extends Activity {
         car.addView(label("Saved on this device · compatibility checked separately",14,MUTED,false));
         addAction(car,"Choose vehicle profile",this::vehicle,false,"choose_vehicle");
         LinearLayout adapter=card(primary,"ADAPTER");
-        adapterStatus=label(com.fr3ts0n.ecu.gui.androbd.usb.UsbDiagnosticsActivity.summary(this),21,INK,true);adapter.addView(adapterStatus);
-        adapter.addView(label("USB presence is detected automatically. Protocol and vehicle connection still require verification.",15,MUTED,false));
+        adapterStatus=label(adapterSummary(),18,INK,true);adapter.addView(adapterStatus);
+        adapter.addView(label("USB and Bluetooth radio state are shown separately. Radio or device discovery does not mean an adapter or vehicle is connected.",15,MUTED,false));
         addAction(adapter,"Connection tools",()->{selected=1;render();},true,"open_connection");
         LinearLayout scan=card(primary,"DIAGNOSTICS");
         scan.addView(label("Read, graph and diagnose",22,INK,true));
@@ -184,7 +201,7 @@ public final class GarageActivity extends Activity {
         support.addView(label("Compatibility not yet validated\n\nABS / SRS · Not validated\nBody / EV · Not validated\nManufacturer service functions · Unavailable",15,MUTED,false));
         LinearLayout write=card(details,"WRITE & SERVICE");
         write.addView(label("Validated support required",20,INK,true));
-        write.addView(label("The original scanner includes confirmed standard emissions-code clearing and vehicle-advertised OBD controls. Clearing may erase freeze frames and reset readiness. Manufacturer coding and firmware writing are not implemented.",15,MUTED,false));
+        write.addView(label("This project build is read-only. DTC clearing, actuator tests, coding and firmware writing are disabled. Manufacturer service support is not verified.",15,MUTED,false));
         LinearLayout data=card(details,"SESSION DATA");
         data.addView(label("No live session verified",20,INK,true));
         data.addView(label("No sample readings are presented as live vehicle data. Recording and saved-file replay are available inside the scanner.",15,MUTED,false));
@@ -238,6 +255,7 @@ public final class GarageActivity extends Activity {
         c.addView(label("Identify the adapter first",22,INK,true));
         c.addView(label("Select a supported connection in the scanner. A saved profile or an open app does not establish a diagnostic connection.",16,MUTED,false));
         addAction(c,"Open diagnostic scanner",this::scanner,true,"connection_scanner");
+        c.addView(label(adapterSummary(),15,MUTED,false));
         addAction(c,"Bluetooth OBD adapters",()->startActivity(new Intent(this,BluetoothConnectionActivity.class)),true,"open_bluetooth");
         addAction(c,"Built-in USB diagnostics",this::bridge,false,"open_usb_bridge");
         LinearLayout evidence=card(page,"TOPDON CHECKPOINT · STEAM DECK");

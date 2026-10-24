@@ -126,6 +126,7 @@ public class MainActivity extends PluginManager
     public static final int MESSAGE_STATE_CHANGE = 1;
     public static final int MESSAGE_FILE_READ = 2;
     public static final int MESSAGE_DEVICE_NAME = 4;
+    public static final int MESSAGE_ADAPTER_IDENTITY = 13;
     public static final int MESSAGE_TOAST = 5;
     public static final int MESSAGE_UPDATE_VIEW = 7;
     public static final int MESSAGE_TOOLBAR_VISIBLE = 12;
@@ -371,6 +372,14 @@ public class MainActivity extends PluginManager
                         Toast.makeText(getApplicationContext(),
                                 getString(R.string.connected_to) + mConnectedDeviceName,
                                 Toast.LENGTH_SHORT).show();
+                        break;
+
+                    case MESSAGE_ADAPTER_IDENTITY:
+                        String adapterIdentity = String.valueOf(msg.obj);
+                        setStatus("Adapter reports " + adapterIdentity + " · ECU compatibility still unverified");
+                        Toast.makeText(getApplicationContext(),
+                                "Adapter identity: " + adapterIdentity + " (not a vehicle compatibility test)",
+                                Toast.LENGTH_LONG).show();
                         break;
 
                     case MESSAGE_TOAST:
@@ -641,7 +650,7 @@ public class MainActivity extends PluginManager
         pendingWorkspacePage=ScannerLaunch.requestedPage(
                 getIntent().getStringExtra(ScannerLaunch.EXTRA_PAGE));
         if (ScannerLaunch.requiresAdapter(pendingWorkspacePage)
-                && !prefs.contains(SettingsActivity.KEY_COMM_MEDIUM)) {
+                && CommService.medium == CommService.MEDIUM.DEMO) {
             // An unset preference maps to the legacy DEMO default; workspace scan actions
             // should instead open a real adapter picker without writing a saved preference.
             CommService.medium=CommService.MEDIUM.BLUETOOTH;
@@ -651,6 +660,15 @@ public class MainActivity extends PluginManager
             selectFileToLoad();
             return;
         }
+        if (!manualBluetoothSelection && !ScannerLaunch.requiresAdapter(pendingWorkspacePage)) {
+            // Legacy Activity launches must not start a simulator or reconnect a stored target.
+            mBluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
+            setStatus("OFFLINE");
+            return;
+        }
+        if (ScannerLaunch.requiresAdapter(pendingWorkspacePage)
+                && (CommService.medium == CommService.MEDIUM.BLUETOOTH || CommService.medium == CommService.MEDIUM.BLE))
+            manualBluetoothSelection = true;
         initSelectedMode();
     }
 
@@ -932,6 +950,10 @@ public class MainActivity extends PluginManager
         getMenuInflater().inflate(R.menu.main, menu);
         // Inflate the OBD services submenu for diagnostic functions
         getMenuInflater().inflate(R.menu.obd_services, menu.findItem(R.id.obd_services).getSubMenu());
+        MenuItem clearCodes = menu.findItem(R.id.service_clearcodes);
+        MenuItem testControl = menu.findItem(R.id.service_testcontrol);
+        if (clearCodes != null) clearCodes.setVisible(false);
+        if (testControl != null) testControl.setVisible(false);
         MainActivity.menu = menu;
         // update menu item status for current conversion system
         setConversionSystem(EcuDataItem.cnvSystem);
@@ -1130,7 +1152,9 @@ public class MainActivity extends PluginManager
                     String address = Objects.requireNonNull(data.getExtras()).getString(
                             BtDeviceListActivity.EXTRA_DEVICE_ADDRESS);
                     // save reported address as last setting
-                    prefs.edit().putString(PRESELECT.LAST_DEV_ADDRESS.toString(), address).apply();
+                    if (!manualBluetoothSelection) {
+                        prefs.edit().putString(PRESELECT.LAST_DEV_ADDRESS.toString(), address).apply();
+                    }
                     switch(CommService.medium)
                     {
                         case BLE:
@@ -1670,6 +1694,14 @@ public class MainActivity extends PluginManager
      *
      * @param view view source of click event
      */
+    public void openConnectionTools(View view) {
+        startActivity(new Intent(this, BluetoothConnectionActivity.class));
+    }
+
+    public void openGarage(View view) {
+        startActivity(new Intent(this, GarageActivity.class));
+    }
+
     public void browseClickedUrl(View view)
     {
         String url = view.getContentDescription().toString();
@@ -2218,6 +2250,11 @@ public class MainActivity extends PluginManager
      */
     private void setStatus(CharSequence subTitle)
     {
+        if (mode == MODE.FILE) subTitle = "SAVED FILE · " + subTitle;
+        else if (mode == MODE.DEMO || (mode == MODE.ONLINE && CommService.medium == CommService.MEDIUM.DEMO))
+            subTitle = "SIMULATED DATA · " + subTitle;
+        else if ("OFFLINE".contentEquals(subTitle == null ? "" : subTitle))
+            subTitle = "OFFLINE · retained readings are cached";
         final ActionBar actionBar = getActionBar();
         if (actionBar != null)
         {
@@ -2337,6 +2374,10 @@ public class MainActivity extends PluginManager
      */
     private void setObdService(int newObdService, CharSequence menuTitle)
     {
+        if (newObdService != ObdProt.OBD_SVC_NONE && !BluetoothAdapterPolicy.isSafeService(newObdService)) {
+            Toast.makeText(this, "This scanner session is read-only. That ECU operation is disabled.", Toast.LENGTH_LONG).show();
+            return;
+        }
         // remember this as current OBD service
         obdService = newObdService;
         ignoreNrcs = false;
@@ -2605,24 +2646,7 @@ public class MainActivity extends PluginManager
      */
     private void clearObdFaultCodes()
     {
-        dlgBuilder
-                .setIcon(android.R.drawable.ic_dialog_info)
-                .setTitle(R.string.obd_clearcodes)
-                .setMessage(R.string.obd_clear_info)
-                .setPositiveButton(android.R.string.yes,
-                        new DialogInterface.OnClickListener()
-                        {
-                            @Override
-                            public void onClick(DialogInterface dialog, int which)
-                            {
-                                // set service CLEAR_CODES to clear the codes
-                                CommService.elm.setService(ObdProt.OBD_SVC_CLEAR_CODES);
-                                // set service READ_CODES to re-read the codes
-                                CommService.elm.setService(ObdProt.OBD_SVC_READ_CODES);
-                            }
-                        })
-                .setNegativeButton(android.R.string.no, null)
-                .show();
+        Toast.makeText(this, "DTC clearing is disabled in this read-only scanner.", Toast.LENGTH_LONG).show();
     }
 
     /**
@@ -2631,21 +2655,7 @@ public class MainActivity extends PluginManager
      */
     private void confirmObdTestControl(String testControlName, int service, int tid)
     {
-        dlgBuilder
-                .setIcon(android.R.drawable.ic_dialog_alert)
-                .setTitle(testControlName)
-                .setMessage(R.string.obd_test_confirm)
-                .setPositiveButton(android.R.string.yes,
-                        new DialogInterface.OnClickListener()
-                        {
-                            @Override
-                            public void onClick(DialogInterface dialog, int which)
-                            {
-                                runObdTestControl(testControlName, service, tid);
-                            }
-                        })
-                .setNegativeButton(android.R.string.no, null)
-                .show();
+        Toast.makeText(this, "ECU control tests are disabled in this read-only scanner.", Toast.LENGTH_LONG).show();
     }
 
     /**
@@ -2654,6 +2664,10 @@ public class MainActivity extends PluginManager
      */
     private void runObdTestControl(String testControlName, int service, int tid)
     {
+        if (!BluetoothAdapterPolicy.isSafeService(service)) {
+            Toast.makeText(this, "ECU control is disabled in this read-only scanner.", Toast.LENGTH_LONG).show();
+            return;
+        }
         // start desired test TID
         char[] emptyBuffer = {};
         CommService.elm.writeTelegram(emptyBuffer, service, tid);

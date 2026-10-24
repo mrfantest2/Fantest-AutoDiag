@@ -11,3 +11,6 @@ Fantest AutoDiag 0.1.0-core, derived from AndrOBD V2.7.10 by fr3ts0n and contrib
 
 
 0.5.1-scanner-safety: adaptive Scan/Live/Fault/Reports/Connection workspace and first-launch guard against implicit DEMO. Exact GitHub HEAD dda5cfcfdf7a1ca4eb35f12929108d2272680f4d built from clean source; 134 unit tests passed. Installed on Steam Deck; Bluetooth radio ON, app reports 0 paired adapters; BLE selector opens, no OBD session established. No vehicle writes or live compatibility claims. See docs/qa/2026-10-24-scanner-workspace-checkpoint.md for artifact hash, Deck observations and remaining verification.
+
+
+0.6.0-cp006-bluetooth: Classic inquiry and Android system pairing; BLE discovery with service/RSSI evidence; bounded discovery/connect timeouts; cancellation and user-driven reconnection; ELM327/STN identity and read-only outbound command guard. Hardened legacy scanner startup, replaced the oversized logo with an honest offline diagnostic workspace, and labelled simulated/saved/cached data. 153 JVM tests pass; Deck-only UI and discovery evidence documented in docs/qa/2026-10-24-cp006-bluetooth-integration.md. Physical OBD/vehicle and enhanced brand compatibility remain unverified.

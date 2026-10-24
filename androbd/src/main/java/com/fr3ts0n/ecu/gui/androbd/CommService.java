@@ -171,6 +171,7 @@ public abstract class CommService
 	 */
 	void connectionLost()
 	{
+		if (getState() == STATE.OFFLINE) return;
 		stop();
 		// set new state offline
 		setState(STATE.OFFLINE);
@@ -185,6 +186,24 @@ public abstract class CommService
 	/**
 	 * Indicate that the connection was established and notify the UI Activity.
 	 */
+	void adapterIdentityVerified(String identity)
+	{
+		Message msg = mHandler.obtainMessage(MainActivity.MESSAGE_ADAPTER_IDENTITY);
+		msg.obj = identity;
+		mHandler.sendMessage(msg);
+	}
+
+	void connectionRejected(String reason)
+	{
+		stop();
+		setState(STATE.OFFLINE);
+		Message msg = mHandler.obtainMessage(MainActivity.MESSAGE_TOAST);
+		Bundle bundle = new Bundle();
+		bundle.putString(MainActivity.TOAST, reason);
+		msg.setData(bundle);
+		mHandler.sendMessage(msg);
+	}
+
 	void connectionEstablished(String deviceName)
 	{
 		// Send the name of the connectionEstablished device back to the UI Activity

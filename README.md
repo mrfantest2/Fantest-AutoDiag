@@ -1,20 +1,21 @@
 # Fantest AutoDiag
 
-Android diagnostic workspace based on AndrOBD V2.7.10 (GPL-3.0). Package `win.fantest.autodiag`; current engineering preview **0.4.0-bluetooth**.
+Android read-only diagnostic workspace derived from AndrOBD V2.7.10. Package `win.fantest.autodiag`; engineering preview **0.6.0-cp006-bluetooth**, versionCode 7.
 
-The native workspace adapts between phone bottom navigation and tablet/Steam Deck sidebar with two-column Garage. Garage, Connection, Resources and About are working shell destinations; the original scanner handles standard OBD reading, graphs, codes, readiness, freeze frames and recordings. The approved integrated Scan/Live/Reports design remains subsequent scope.
+Garage, Scan, Live data, Fault codes, Reports, Connection, Resources and About adapt between compact bottom navigation and the wide Steam Deck sidebar. The native scanner supports standard OBD-II identification, sensor reads, DTC reads and recordings when a compatible adapter and vehicle respond.
 
-Validated compiled code checkpoint: `e524056749bf534208b23ff56cb0edca672a7e3f`. Steam Deck only:131JVMtests and38UIchecks across USB/workspace, unavailable radio, permission denial and operational Classic/BLE routing. Bluetooth system package restored and radio ON; Classic paired-device picker and actual BLE discovery verified. Built-in USB retained. Scanner reopen numeric-key crash fixed. Sustained smoothness is not cleared.
+Bluetooth Classic discovery/system pairing and BLE discovery/GATT serial profiles are implemented. Adapter names and advertised UUIDs are hints. ELM327/STN identity is required before Bluetooth vehicle requests. DTC clearing, actuator/control modes, coding and firmware writes are blocked. Simulated and saved-file data are explicitly labelled.
 
-No live vehicle read/write or enhanced manufacturer compatibility is claimed. Chinese/global brand profiles are metadata. Coding/flashing are not implemented. Original TOPDON USB transport/model remains unresolved.
+**Physical OBD adapter/vehicle compatibility is unverified.** Brand profiles, including Chinese makes, are metadata rather than tested enhanced diagnostic coverage. The TOPDON USB product/model remains unresolved; enumeration alone did not establish ELM compatibility.
 
-- [Approved phone/tablet design and original mockups](docs/design/APP-VISUAL-DIRECTION.md)
-- [Current verification and real screenshots](docs/qa/2026-10-24-bluetooth-checkpoint.md)
-- [Primary resource research](docs/RESOURCE-REVIEW.md)
-- [Live pipeline inspection contract](docs/PIPELINE-CONTRACT.md)
-- [Changes and licence](FANTEST-CHANGES.md)
+- [CP006 QA evidence and limitations](docs/qa/2026-10-24-cp006-bluetooth-integration.md)
+- [Approved phone/tablet visual direction](docs/design/APP-VISUAL-DIRECTION.md)
+- [Earlier scanner-safety checkpoint](docs/qa/2026-10-24-scanner-workspace-checkpoint.md)
+- [Primary resource review](docs/RESOURCE-REVIEW.md)
+- [Reproducible Deck-only smoke test](scripts/qa/cp006-device-smoke.ps1)
+- [Changes and attribution](FANTEST-CHANGES.md)
 
-Original upstream README and attribution follow. Inherited GitHub Actions remain disabled; no scheduled AI cycle was started.
+The feature branch is authoritative. PR #1 stays draft; main is unchanged. No scheduled AI cycle was launched or validated by CP006. The upstream README and attribution follow.
 
 ---
 

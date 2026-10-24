@@ -29,12 +29,12 @@ public final class BluetoothConnectionActivity extends Activity {
         ScrollView scroll=new ScrollView(this);root.addView(scroll);LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setPadding(dp(20),dp(16),dp(20),dp(24));scroll.addView(page);
         action(page,"Back to workspace",this::finish,false);
         text(page,"Bluetooth OBD",28,INK);
-        text(page,"Connect a compatible ELM327 adapter wirelessly",16,MUTED);
+        text(page,"Select an ELM327 / STN-style adapter",16,MUTED);
         LinearLayout radio=card(page);text(radio,"BLUETOOTH STATUS",13,CYAN);state=text(radio,"Checking Bluetooth…",18,INK);
         permission=action(radio,"Grant Bluetooth access",this::requestAccess,true);
         action(radio,"Bluetooth settings / pair adapter",()->{try{startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));}catch(android.content.ActivityNotFoundException e){Toast.makeText(this,"Bluetooth settings unavailable",Toast.LENGTH_LONG).show();}},false);
         LinearLayout choice=card(page);text(choice,"CHOOSE YOUR ADAPTER TYPE",13,CYAN);
-        text(choice,"Classic uses paired ELM327 serial adapters. Pair in Android settings first. BLE uses only the serial profiles supported by the scanner; a Bluetooth product name alone does not establish compatibility.",16,MUTED);
+        text(choice,"Classic lists paired adapters and nearby devices, with Android pairing when needed. BLE connects through supported GATT serial profiles. A product name alone does not establish compatibility.",16,MUTED);
         classic=action(choice,"Choose Bluetooth Classic adapter",()->scanner("BLUETOOTH"),true);
         ble=action(choice,"Find Bluetooth LE adapter",()->scanner("BLE"),false);
         LinearLayout evidence=card(page);text(evidence,"CONNECTION EVIDENCE",13,CYAN);

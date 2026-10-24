@@ -133,6 +133,7 @@ public class ElmProt
 		PROMPT(">"),
 		OK("OK"),
 		MODEL("ELM"),
+		STNMODEL("STN"),
 		NODATA("NODATA"),
 		SEARCH("SEARCHING"),
 		ERROR("ERROR"),
@@ -709,6 +710,7 @@ public class ElmProt
 				break;
 
 			case MODEL:
+			case STNMODEL:
 				initialize();
 				break;
 			
@@ -770,6 +772,7 @@ public class ElmProt
 						// NO break here since reaction is only quqeued
 					
 					case MODEL:
+					case STNMODEL:
 					case SEARCH:
 					case STOPPED:
 						// was already handled before prompt

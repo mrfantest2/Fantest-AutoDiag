@@ -24,6 +24,7 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
 import android.content.Context;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelUuid;
 
 import com.fr3ts0n.prot.StreamHandler;
@@ -33,6 +34,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Method;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 
 /**
@@ -49,6 +51,8 @@ public class BtCommService extends CommService
 	private BtWorkerThread mBtWorkerThread;
 	/** communication stream handler */
 	private final StreamHandler ser = new StreamHandler();
+	private final BluetoothIdentityGate identityGate = new BluetoothIdentityGate();
+	private final BluetoothCommandWriter guardedWriter = new BluetoothCommandWriter(identityGate, ser);
 	
 	
 	/**
@@ -68,8 +72,17 @@ public class BtCommService extends CommService
 			mAdapter.cancelDiscovery();
 		
 		// set up protocol handlers
-		elm.addTelegramWriter(ser);
-		ser.setMessageHandler(elm);
+		elm.addTelegramWriter(guardedWriter);
+		ser.setMessageHandler(buffer -> {
+			BluetoothIdentityGate.Result result = identityGate.onResponse(new String(buffer));
+			if (result == BluetoothIdentityGate.Result.WAIT) return 0;
+			if (result == BluetoothIdentityGate.Result.REJECTED) {
+				connectionRejected("Bluetooth device did not report a supported ELM327/STN adapter identity. No vehicle requests were sent.");
+				return 0;
+			}
+			if (result == BluetoothIdentityGate.Result.VERIFIED) adapterIdentityVerified(identityGate.identity());
+			return elm.handleTelegram(buffer);
+		});
 	}
 
 	/**
@@ -126,6 +139,9 @@ public class BtCommService extends CommService
 			mBtWorkerThread = null;
 		}
 
+		identityGate.reset();
+		elm.removeTelegramWriter(guardedWriter);
+		elm.addTelegramWriter(guardedWriter);
 		setState(STATE.CONNECTING);
 
 		// Start the thread to connect with the given device
@@ -183,7 +199,7 @@ public class BtCommService extends CommService
 	public synchronized void stop()
 	{
 		log.log(Level.FINE, "stop");
-		elm.removeTelegramWriter(ser);
+		elm.removeTelegramWriter(guardedWriter);
 
 		if (mBtConnectThread != null)
 		{
@@ -210,7 +226,7 @@ public class BtCommService extends CommService
 	public synchronized void write(byte[] out)
 	{
 		if (mBtWorkerThread != null)
-			mBtWorkerThread.write(out);
+			guardedWriter.writeTelegram(new String(out).toCharArray());
 	}
 
 	/**
@@ -222,12 +238,15 @@ public class BtCommService extends CommService
 		private final BluetoothDevice mmDevice;
 		private BluetoothSocket mmSocket;
 		private final String mSocketType;
+		private final boolean secure;
+		private volatile boolean cancelled;
 
 		BtConnectThread(BluetoothDevice device, boolean secure)
 		{
 			mmDevice = device;
 			BluetoothSocket tmp = null;
 			mSocketType = secure ? "Secure" : "Insecure";
+			this.secure = secure;
 
 			// Modified to work with SPP Devices
 			final UUID SPP_UUID = UUID
@@ -288,64 +307,85 @@ public class BtCommService extends CommService
 			}
 		}
 		
+		private BluetoothSocket createPreferredSocket() throws IOException
+		{
+			final UUID spp = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
+			return secure ? mmDevice.createRfcommSocketToServiceRecord(spp)
+					: mmDevice.createInsecureRfcommSocketToServiceRecord(spp);
+		}
+
+		private BluetoothSocket createFallbackSocket() throws Exception
+		{
+			Method method = mmDevice.getClass().getMethod("createRfcommSocket", Integer.TYPE);
+			return (BluetoothSocket) method.invoke(mmDevice, 1);
+		}
+
+		private void connectWithTimeout() throws IOException
+		{
+			if (mmSocket == null) throw new IOException("Bluetooth socket could not be created");
+			final BluetoothSocket socket = mmSocket;
+			final AtomicBoolean timedOut = new AtomicBoolean(false);
+			Handler main = new Handler(Looper.getMainLooper());
+			Runnable timeout = () -> {
+				timedOut.set(true);
+				try { socket.close(); } catch (IOException ignored) { }
+			};
+			main.postDelayed(timeout, BluetoothAdapterPolicy.CONNECT_TIMEOUT_MS);
+			try {
+				socket.connect();
+			} catch (IOException e) {
+				if (timedOut.get()) throw new IOException("Bluetooth connection timed out", e);
+				throw e;
+			} finally {
+				main.removeCallbacks(timeout);
+			}
+			if (timedOut.get()) throw new IOException("Bluetooth connection timed out");
+		}
+
 		public void run()
 		{
 			log.log(Level.INFO, "BEGIN mBtConnectThread SocketType:" + mSocketType);
-
-			// Make a connection to the BluetoothSocket
-			try
-			{
-				log.log(Level.FINE, "Connect BT socket");
-
-				// This is a blocking call and will only return on a
-				// successful connection or an exception
-				mmSocket.connect();
-			}
-			catch (IOException e)
-			{
-				log.log(Level.FINE, e.getMessage());
-				cancel();
-				
-				log.log(Level.INFO, "Fallback attempt to create RfComm socket");
-				BluetoothSocket sockFallback;
-				Class<?> clazz = mmSocket.getRemoteDevice().getClass();
-				Class<?>[] paramTypes = new Class<?>[]{Integer.TYPE};
+			for (int retry = 0; !cancelled && retry <= BluetoothAdapterPolicy.MAX_RETRIES; retry++) {
+				if (retry > 0) {
+					long delay = BluetoothAdapterPolicy.retryDelayMs(retry - 1);
+					try { Thread.sleep(delay); }
+					catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+					if (cancelled) return;
+					try {
+						try { if (mmSocket != null) mmSocket.close(); } catch (IOException ignored) { }
+						mmSocket = retry == 1 ? createFallbackSocket() : createPreferredSocket();
+						logSocketUuids(mmSocket, retry == 1 ? "Fallback socket" : "Retry socket");
+					} catch (Exception e) {
+						log.log(Level.FINE, "Bluetooth retry socket setup failed", e);
+						continue;
+					}
+				}
 				try {
-					//noinspection JavaReflectionMemberAccess
-					Method m = clazz.getMethod("createRfcommSocket", paramTypes);
-					Object[] params = new Object[]{1};
-					sockFallback = (BluetoothSocket) m.invoke(mmSocket.getRemoteDevice(), params);
-					mmSocket = sockFallback;
-					
-					logSocketUuids(mmSocket, "Fallback socket");
-					
-					// connect fallback socket
-					mmSocket.connect();
-				}
-				catch (Exception e2)
-				{
-					log.log(Level.SEVERE, e2.getMessage());
-					connectionFailed();
+					connectWithTimeout();
+					synchronized (BtCommService.this) {
+                        if (cancelled || mBtConnectThread != this) {
+                            try { mmSocket.close(); } catch (IOException ignored) { }
+                            return;
+                        }
+                        mBtConnectThread = null;
+                        connected(mmSocket, mmDevice, mSocketType);
+                    }
 					return;
+				} catch (IOException | SecurityException | IllegalStateException e) {
+					log.log(Level.WARNING, "Bluetooth connect attempt " + (retry + 1) + " failed", e);
 				}
 			}
-
-			// Reset the BtConnectThread because we're done
-			synchronized (BtCommService.this)
-			{
-				mBtConnectThread = null;
-			}
-
-			// Start the connected thread
-			connected(mmSocket, mmDevice, mSocketType);
+			if (!cancelled) connectionFailed();
 		}
 
 		synchronized void cancel()
 		{
+			cancelled = true;
+			interrupt();
 			try
 			{
 				log.log(Level.INFO, "Closing BT socket");
-				mmSocket.close();
+				if (mmSocket != null) mmSocket.close();
 			} catch (IOException e)
 			{
 				log.log(Level.SEVERE, e.getMessage());
@@ -401,7 +441,9 @@ public class BtCommService extends CommService
 				// Intentionally ignore
                 log.log(Level.SEVERE, "Comm thread aborted", ex);
 			}
-			connectionLost();
+            synchronized (BtCommService.this) {
+                if (mBtWorkerThread == this) connectionLost();
+            }
 		}
 
 		/**
@@ -419,7 +461,7 @@ public class BtCommService extends CommService
 			try
 			{
 				log.log(Level.INFO, "Closing BT socket");
-				mmSocket.close();
+				if (mmSocket != null) mmSocket.close();
 			} catch (IOException e)
 			{
 				log.log(Level.SEVERE, e.getMessage());
