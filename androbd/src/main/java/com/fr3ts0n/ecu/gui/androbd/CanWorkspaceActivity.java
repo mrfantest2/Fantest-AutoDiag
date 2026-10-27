@@ -69,7 +69,19 @@ public final class CanWorkspaceActivity extends Activity {
      ArrayList<String> matches=new ArrayList<>();
      for(android.bluetooth.BluetoothDevice device:adapter.getBondedDevices()){
       String name=device.getName();
-      if(name!=null&&name.toLowerCase(Locale.ROOT).contains("topscan"))matches.add(name+" (paired)");
+      if(name!=null&&name.toLowerCase(Locale.ROOT).contains("topscan")){
+       StringBuilder entry=new StringBuilder(name+" (paired)");
+       int type=device.getType();
+       entry.append("\nTransport: ").append(type==android.bluetooth.BluetoothDevice.DEVICE_TYPE_CLASSIC?"Bluetooth Classic":type==android.bluetooth.BluetoothDevice.DEVICE_TYPE_LE?"Bluetooth LE":type==android.bluetooth.BluetoothDevice.DEVICE_TYPE_DUAL?"Dual-mode":"Unknown");
+       android.os.ParcelUuid[] uuids=device.getUuids();
+       if(uuids==null||uuids.length==0)entry.append("\nCached service UUIDs: unavailable");
+       else{
+        entry.append("\nCached service UUIDs:");
+        for(int i=0;i<Math.min(uuids.length,12);i++)entry.append("\n").append(uuids[i].getUuid());
+        if(uuids.length>12)entry.append("\n...more omitted");
+       }
+       matches.add(entry.toString());
+      }
      }
      message=matches.isEmpty()?"No paired TOPDON TopScan adapter found.":android.text.TextUtils.join("\n",matches);
      message+="\n\nDiscovery only. Pairing does not confirm protocol support or a live diagnostic connection. No adapter commands were sent.";
