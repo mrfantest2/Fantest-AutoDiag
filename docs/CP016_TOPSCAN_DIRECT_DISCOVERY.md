@@ -34,3 +34,12 @@ Hardware discovered and bonded; direct AutoDiag communication remains unverified
 - Existing project has BleCommService.java; reuse and audit current Bluetooth abstractions before creating a parallel connection stack.
 - TOPDON's published TopScan support describes app-mediated pairing and does not provide a verified third-party protocol in the reviewed documentation.
 - Keep protocol-specific operations disabled until a documented interface is obtained; generic ATZ nonresponse is not sufficient evidence of protocol support.
+
+## CP016 on-device acceptance
+- Commit d1191ee corrected the status button layout.
+- Android debug build and unit-test tasks passed.
+- Steam Deck ADB install -r returned Success.
+- UI hierarchy confirms TOPDON adapter status is visible, enabled and clickable.
+- On-device dialog returned: TopScan07DS (paired).
+- Dialog correctly distinguishes paired device from verified diagnostic communication; no adapter commands were sent.
+- Independent TOPDON protocol and live OBD diagnostics remain unverified.
