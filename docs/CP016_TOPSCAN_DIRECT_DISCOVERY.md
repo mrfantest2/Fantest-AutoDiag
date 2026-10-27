@@ -26,3 +26,11 @@ No vehicle actuation, code clearing, firmware modifications, security bypasses, 
 ## Current result
 Hardware discovered and bonded; direct AutoDiag communication remains unverified. CP016 is discovery stage, not completed integration.
 
+
+## Follow-up inspection
+- AutoDiag installed package targetSdk 36, versionCode 19.
+- Android BLUETOOTH_CONNECT and BLUETOOTH_SCAN runtime permissions already granted.
+- Bluetooth manager reports TopScan07DS bonded as BR/EDR; no validated application-level adapter session yet.
+- Existing project has BleCommService.java; reuse and audit current Bluetooth abstractions before creating a parallel connection stack.
+- TOPDON's published TopScan support describes app-mediated pairing and does not provide a verified third-party protocol in the reviewed documentation.
+- Keep protocol-specific operations disabled until a documented interface is obtained; generic ATZ nonresponse is not sufficient evidence of protocol support.
