@@ -38,6 +38,7 @@ public final class CanWorkspaceActivity extends Activity {
  }
  private void listener(){
   LinearLayout info=card(root);info.addView(text("Raw CAN capture unavailable — connected adapter protocol not verified.",17,INK,true));info.addView(text("Recorded probe: TopScan07DS accepted an SPP connection but returned no identity bytes. This is historical evidence, not a current live connection. Raw-CAN protocol remains unverified; external files can be analyzed offline.",12,MUTED,false));
+  action(info,"TOPDON adapter status",this::showTopdonAdapterStatus,false);
   Button capture=button("Start capture — unavailable",()->{},false);capture.setEnabled(false);capture.setAlpha(.45f);info.addView(capture);
   LinearLayout tools=row();action(tools,"Import CSV",this::importCsv,true);action(tools,"Recordings",this::history,false);action(tools,"Export",this::exportMenu,false);root.addView(tools);
   LinearLayout extra=row();action(extra,"TOPDON Playback",this::importTopdonPlayback,false);action(extra,"Decode frame",this::decodeFrame,false);action(extra,"Clear display",()->new AlertDialog.Builder(this).setTitle("Clear displayed recording?").setMessage("Saved recordings remain in history.").setPositiveButton("Clear",(d,w)->{current=null;frames=Collections.emptyList();prefs.edit().remove("current").apply();updateFrames();}).setNegativeButton("Cancel",null).show(),false);root.addView(extra);
@@ -53,6 +54,30 @@ public final class CanWorkspaceActivity extends Activity {
   summary.setText(current==null?"No imported recording. Use Import CSV to begin.":current.name+" • "+frames.size()+" stored frames • "+found.size()+" match\nExternal source authenticity not verified.");
   frameList.setAdapter(new BaseAdapter(){public int getCount(){return found.size();}public Object getItem(int i){return found.get(i);}public long getItemId(int i){return i;}public View getView(int i,View recycled,ViewGroup parent){TextView t=recycled instanceof TextView?(TextView)recycled:text("",13,INK,false);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setBackground(panel(PANEL));CanSignalDecoder.Frame f=found.get(i);t.setText(String.format(Locale.ROOT,"%d ms   %s  %s  DLC %d\n%s",f.timestampMs,Long.toHexString(f.arbitrationId).toUpperCase(Locale.ROOT),f.extended?"EXT":"STD",f.payload.length,f.hex()));return t;}});
   frameList.setOnItemClickListener((p,v,i,id)->{CanSignalDecoder.Frame f=found.get(i);note("Imported frame",f.timestampMs+" ms\nCAN ID "+Long.toHexString(f.arbitrationId).toUpperCase(Locale.ROOT)+"\n"+(f.extended?"Extended":"Standard")+" frame\nPayload "+f.hex()+"\n\nOffline external recording, not verified live vehicle evidence.");});
+ }
+ private void showTopdonAdapterStatus(){
+  String message;
+  try{
+   if(android.os.Build.VERSION.SDK_INT>=31&&checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+    message="Bluetooth connection permission is not granted. No scan or connection was attempted.";
+   }else{
+    android.bluetooth.BluetoothManager manager=(android.bluetooth.BluetoothManager)getSystemService(Context.BLUETOOTH_SERVICE);
+    android.bluetooth.BluetoothAdapter adapter=manager==null?null:manager.getAdapter();
+    if(adapter==null)message="This device has no available Bluetooth adapter.";
+    else if(!adapter.isEnabled())message="Bluetooth is disabled. No connection was attempted.";
+    else{
+     ArrayList<String> matches=new ArrayList<>();
+     for(android.bluetooth.BluetoothDevice device:adapter.getBondedDevices()){
+      String name=device.getName();
+      if(name!=null&&name.toLowerCase(Locale.ROOT).contains("topscan"))matches.add(name+" (paired)");
+     }
+     message=matches.isEmpty()?"No paired TOPDON TopScan adapter found.":android.text.TextUtils.join("\n",matches);
+     message+="\n\nDiscovery only. Pairing does not confirm protocol support or a live diagnostic connection. No adapter commands were sent.";
+    }
+   }
+  }catch(SecurityException e){message="Bluetooth permission denied. No connection was attempted.";}
+  catch(Exception e){message="Unable to inspect paired Bluetooth devices: "+e.getClass().getSimpleName();}
+  note("TOPDON adapter status",message);
  }
  private void importCsv(){if(busy)return;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Download"));i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/csv","text/comma-separated-values","text/plain","application/csv","application/vnd.ms-excel","application/octet-stream"});startActivityForResult(i,101);}
  private void importTopdonPlayback(){if(busy)return;new AlertDialog.Builder(this).setTitle("TOPDON playback (offline)").setMessage("Choose a manually transcribed CSV with ecu,measurement,value,unit and optional playback_ms. Proprietary .live files are not supported. No vehicle connection is made.").setPositiveButton("Choose CSV",(d,w)->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,301);}).setNegativeButton("Cancel",null).show();}
