@@ -51,3 +51,11 @@ Hardware discovered and bonded; direct AutoDiag communication remains unverified
 - Cached UUID: 00001101-0000-1000-8000-00805f9b34fb (Bluetooth SPP).
 - These are cached Android device UUIDs, not proof of an application-level protocol or a successful diagnostic session.
 - Previous SPP ATZ no-response remains unresolved; do not interpret the SPP UUID as ELM327 compatibility.
+
+## CP016 interface research and implementation decision
+- TOPDON's published TopScan documentation describes binding and connecting the VCI through the TOPScan app, and downloading vehicle-specific software inside that app. This does not establish a public third-party protocol or SDK.
+- Android reports Classic SPP UUID 00001101-0000-1000-8000-00805f9b34fb plus vendor-specific UUID 00000000-deca-fade-deca-deafdecacaff. SPP identifies a transport service, not an ELM327-compatible command set.
+- Existing AutoDiag BluetoothConnectionActivity routes Classic selection into standard ELM/STN scanner identification and OBD reads; BleCommService implements known generic GATT serial profiles. Neither establishes TopScan compatibility.
+- Historical SPP ATZ probe produced no identity response. Do not automatically retry generic OBD initialization against TopScan or treat a connection as protocol support.
+- Current decision: preserve read-only paired-device/UUID discovery and offline data analysis; defer any live TOPDON command transport until a documented and authorized message protocol can be verified.
+- TOPDON support contact from published FAQ: support@topdon.com; request documented integration/API availability rather than assuming access to proprietary software packages.
