@@ -19,6 +19,9 @@ public final class GarageActivity extends Activity {
     private static final int INK=0xfff3f7fc, MUTED=0xff9fb0c4, CYAN=0xff20d4f0;
     private static final String[] TABS={"Garage","Scan","Live data","Fault codes","Reports","Connection","Resources","About"};
     private android.content.SharedPreferences prefs;
+    private final java.util.concurrent.ExecutorService photoWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final java.util.List<java.util.concurrent.Future<?>> photoLoads=new java.util.ArrayList<>();
+    private int photoGeneration;
     private TextView profile;
     private TextView adapterStatus, railStatus;
     private final BroadcastReceiver usbPresence = new BroadcastReceiver() {
@@ -86,6 +89,8 @@ public final class GarageActivity extends Activity {
         if(selected!=0){selected=0;render();} else super.onBackPressed();
     }
     @Override protected void onDestroy() {
+        cancelPhotoLoads();
+        photoWorker.shutdownNow();
         if(Build.VERSION.SDK_INT>=33 && backRegistered)
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(tabBackCallback);
         super.onDestroy();
@@ -94,6 +99,7 @@ public final class GarageActivity extends Activity {
     private String chartMetric="RPM";
     private static final int YELLOW=0xffffd34d;
     private void render() {
+        cancelPhotoLoads();
         if(Build.VERSION.SDK_INT>=33) {
             if(backRegistered) getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(tabBackCallback);
             backRegistered=selected!=0;
@@ -412,14 +418,38 @@ public final class GarageActivity extends Activity {
             render();
         }catch(SecurityException e){Toast.makeText(this,"Photo access could not be retained; choose another image",Toast.LENGTH_LONG).show();}
     }
+    private void cancelPhotoLoads(){
+        photoGeneration++;
+        for(java.util.concurrent.Future<?> task:photoLoads)task.cancel(true);
+        photoLoads.clear();
+    }
     private View vehiclePhoto(){
         String saved=prefs.getString("photo_uri","");
-        if(!saved.isEmpty()&&Build.VERSION.SDK_INT>=29)try{
-            android.graphics.Bitmap bitmap=getContentResolver().loadThumbnail(Uri.parse(saved),new android.util.Size(640,360),null);
-            ImageView photo=new ImageView(this);photo.setImageBitmap(bitmap);photo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            photo.setContentDescription("Selected vehicle photograph");return photo;
-        }catch(Exception e){/* Missing provider or revoked access: preserve profile and allow reselection. */}
-        TextView empty=label("Vehicle photo\nnot selected",13,MUTED,false);empty.setGravity(Gravity.CENTER);empty.setBackground(panel(PANEL));return empty;
+        TextView empty=label(saved.isEmpty()?"Vehicle photo\nnot selected":"Loading vehicle photo",13,MUTED,false);
+        empty.setGravity(Gravity.CENTER);empty.setBackground(panel(PANEL));
+        if(saved.isEmpty())return empty;
+        FrameLayout holder=new FrameLayout(this);
+        holder.addView(empty,new FrameLayout.LayoutParams(-1,-1));
+        final int generation=photoGeneration;
+        final android.content.ContentResolver resolver=getContentResolver();
+        photoLoads.add(photoWorker.submit(()->{
+            android.graphics.Bitmap bitmap;
+            try{bitmap=VehiclePhotoLoader.decode(resolver,Uri.parse(saved));}
+            catch(java.io.IOException|RuntimeException e){bitmap=null;}
+            final android.graphics.Bitmap loaded=bitmap;
+            runOnUiThread(()->{
+                if(isDestroyed()||isFinishing()||generation!=photoGeneration){
+                    if(loaded!=null)loaded.recycle();
+                    return;
+                }
+                if(loaded==null){empty.setText("Photo unavailable\nChoose another image");return;}
+                ImageView photo=new ImageView(this);photo.setImageBitmap(loaded);
+                photo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                photo.setContentDescription("Selected vehicle photograph");
+                holder.removeAllViews();holder.addView(photo,new FrameLayout.LayoutParams(-1,-1));
+            });
+        }));
+        return holder;
     }
     private void refresh(){
         if(profile!=null){
