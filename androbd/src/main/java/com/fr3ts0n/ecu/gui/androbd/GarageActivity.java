@@ -411,7 +411,7 @@ public final class GarageActivity extends Activity {
     }
     private View vehiclePhoto(){
         String saved=prefs.getString("photo_uri","");
-        if(!saved.isEmpty())try{
+        if(!saved.isEmpty()&&Build.VERSION.SDK_INT>=29)try{
             android.graphics.Bitmap bitmap=getContentResolver().loadThumbnail(Uri.parse(saved),new android.util.Size(640,360),null);
             ImageView photo=new ImageView(this);photo.setImageBitmap(bitmap);photo.setScaleType(ImageView.ScaleType.FIT_CENTER);
             photo.setContentDescription("Selected vehicle photograph");return photo;
@@ -427,8 +427,17 @@ public final class GarageActivity extends Activity {
     }
      void vehicle(){LinearLayout f=new LinearLayout(this);f.setOrientation(1);f.setPadding(dp(20),0,dp(20),0);
   AutoCompleteTextView make=new AutoCompleteTextView(this);make.setHint("Brand");make.setText(prefs.getString("make","Generic OBD-II"));make.setThreshold(0);make.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,brands));make.setOnClickListener(v->make.showDropDown());make.setTextColor(INK);make.setHintTextColor(MUTED);f.addView(make);
-  EditText model=new EditText(this);model.setHint("Model / engine / variant");model.setText(prefs.getString("model",""));model.setTextColor(INK);model.setHintTextColor(MUTED);f.addView(model);
-  EditText year=new EditText(this);year.setHint("Model year");year.setInputType(2);year.setText(prefs.getString("year",""));year.setTextColor(INK);year.setHintTextColor(MUTED);f.addView(year);
+  AutoCompleteTextView model=new AutoCompleteTextView(this);model.setHint("Model / engine / variant");model.setText(prefs.getString("model",""));model.setTextColor(INK);model.setHintTextColor(MUTED);f.addView(model);
+      model.setThreshold(0);
+    final VehicleCatalogue catalogue;
+    try(java.io.Reader input=new java.io.InputStreamReader(getAssets().open("vehicle_catalogue.tsv"),java.nio.charset.StandardCharsets.UTF_8)){catalogue=new VehicleCatalogue(input);}
+    catch(java.io.IOException e){Toast.makeText(this,"Catalogue unavailable; manual profile still available",Toast.LENGTH_LONG).show();return;}
+    Runnable updateModels=()->model.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,catalogue.models(make.getText().toString().trim())));
+    updateModels.run();
+    make.setOnItemClickListener((parent,view,position,id)->{model.setText("");updateModels.run();});
+    model.setOnClickListener(v->{updateModels.run();model.showDropDown();});
+    f.addView(label(catalogue.size()+" offline model names · US-market vPIC index. Global coverage is partial; manual entries welcome. Year and diagnostic support are not inferred.",12,MUTED,false));
+    EditText year=new EditText(this);year.setHint("Model year");year.setInputType(2);year.setText(prefs.getString("year",""));year.setTextColor(INK);year.setHintTextColor(MUTED);f.addView(year);
   new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Vehicle profile").setView(f).setPositiveButton("Save",(d,w)->{prefs.edit().putString("make",make.getText().toString().trim()).putString("model",model.getText().toString().trim()).putString("year",year.getText().toString().trim()).apply();render();}).setNegativeButton("Cancel",null).show();}
  void resources(){String[] labels={"AndrOBD · integrated standard OBD engine","BYD Atto 3 · OBDb model resource","BYD Dolphin Mini · OBDb model resource","Haval H6 HEV · OBDb model resource","MG EV · OVMS reference","Geely EX5 · read-only UDS research","UDS / KWP · integration candidate","ODX definitions · integration candidate","TOPDON official vehicle/function coverage"};
   String[] urls={"https://github.com/fr3ts0n/AndrOBD","https://github.com/OBDb/BYD-Atto-3","https://github.com/OBDb/BYD-Dolphin-Mini","https://github.com/OBDb/Haval-H6-HEV","https://docs.openvehicles.com/en/latest/components/vehicle_mgev/docs/index.html","https://github.com/aciseau/geely-ex5-obd-mqtt-gateway","https://github.com/rnd-ash/ecu_diagnostics","https://github.com/mercedes-benz/odxtools","https://www.topdon.com/pages/vehicle-coverage"};
