@@ -43,3 +43,11 @@ Hardware discovered and bonded; direct AutoDiag communication remains unverified
 - On-device dialog returned: TopScan07DS (paired).
 - Dialog correctly distinguishes paired device from verified diagnostic communication; no adapter commands were sent.
 - Independent TOPDON protocol and live OBD diagnostics remain unverified.
+
+## CP016 cached Bluetooth service evidence
+- On-device acceptance for commit a634fa5 passed after ADB install returned Success.
+- TopScan07DS: paired, Bluetooth Classic.
+- Cached UUID: 00000000-deca-fade-deca-deafdecacaff (vendor-specific appearance; protocol unknown).
+- Cached UUID: 00001101-0000-1000-8000-00805f9b34fb (Bluetooth SPP).
+- These are cached Android device UUIDs, not proof of an application-level protocol or a successful diagnostic session.
+- Previous SPP ATZ no-response remains unresolved; do not interpret the SPP UUID as ELM327 compatibility.
