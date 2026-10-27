@@ -11,4 +11,6 @@ public class TopdonPlaybackCsvTest {
  @Test public void rejectsEmpty()throws Exception{
   try{TopdonPlaybackCsv.parse(new StringReader("ecu,measurement,value,unit\n"));fail();}catch(IOException expected){assertTrue(expected.getMessage().contains("No playback"));}
  }
+ @Test public void readsPlaybackTime()throws Exception{List<TopdonPlaybackCsv.Sample> samples=TopdonPlaybackCsv.parse(new StringReader("ecu,measurement,value,unit,playback_ms\n$7E8,Coolant,195.8,F,1200\n"));assertEquals(1200L,samples.get(0).playbackMs);}
+ @Test public void rejectsNegativePlaybackTime()throws Exception{try{TopdonPlaybackCsv.parse(new StringReader("$7E8,Coolant,195.8,F,-1\n"));fail();}catch(IOException expected){assertTrue(expected.getMessage().contains("playback_ms"));}}
 }
