@@ -20,9 +20,11 @@ This addresses the observed power-policy reset and restores the known working co
 - Pairing data was never cleared or rewritten by these maintenance commands.
 - Power policy keeps this USB controller awake; idle-power impact has not been measured.
 
-Installed script SHA-256:
+Pre-app repair script SHA-256 (historical):
 3f0843c8b7ac8be213010edf431e72ff715e24d4c5dfc63d7e960b1721721b8d
 
 The boot hook predates this update and passed two historical reboot tests. This update did not reboot the Deck or alter ADB/Tailscale configuration. An OS update may replace the system init hook.
 
 Rollback: restore the backed-up script to its existing module path. Preserve any later concurrent maintenance changes before restoring.
+
+The repair app follow-up adds manual/auto modes and respects deliberate OFF at boot. The currently deployed script supersedes the historical hash above; see bluetoothrepair/README.md and docs/CP019_BLUETOOTH_REPAIR_APP.md.

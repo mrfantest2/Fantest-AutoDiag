@@ -7,3 +7,4 @@ pluginManagement {
 }
 include ':androbd', ':library', ':plugin'
 
+include ':bluetoothrepair'
