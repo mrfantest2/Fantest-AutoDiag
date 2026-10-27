@@ -65,3 +65,17 @@ Official TopScan read-only ECU data was verified in earlier CP011 evidence. It d
 Local deliverables directory: C:\Projects\CP018-deliverables.
 Quick Upload HTTPS page returned 200. Its published AI Transfer Guide requires a token or authenticated browser session; no upload credential was available in the checked environment. No authenticated upload or public download URL is claimed. No bypass, production release or merge was performed.
 Remaining: manufacturer-documented protocol; real RFCOMM lifecycle/deadline integration and structured failure states; native read-only OBD; genuine raw CAN; physical signal repeatability; deeper frequency/saved-definition workflows and full Scanner/UI acceptance. Consumer-level official recording export/import remains unverified; the converter uses a manually selected engineering database export.
+
+## Bluetooth repair follow-up, 2026-10-28
+The earlier Bluetooth-disabled result is superseded by this targeted maintenance run.
+Found Android Bluetooth repeatedly crashing while the internal controller appeared as hci1; recovery restored hci0. USB power/control was auto and runtime suspended. Crucially, driver reattachment reset the old script's prior on setting back to auto.
+Updated the existing bounded root recovery script to pin the verified internal USB controller awake on each pass and after driver reattachment. Original backed up first; no pairing reset, firmware update, ADB change or reboot.
+Verified Android shell syntax, an OFF/ON cycle, controlled USB reattachment/recovery and subsequent ON state for 1m47s. Final controller hci0, power policy on, runtime active; TopScan07DS remained in the Bluetooth dump. This is restored Bluetooth transport availability, not an adapter connection or ECU response.
+Installed script SHA-256 matches tools/steamdeck-bluetooth/service.sh: 3f0843c8b7ac8be213010edf431e72ff715e24d4c5dfc63d7e960b1721721b8d.
+The source, target identity guard, backup path and limitations are recorded in tools/steamdeck-bluetooth/README.md. Full reboot, overnight and physical sleep/resume validation of this update remain pending; the ultimate cause of every controller-renumbering event is not established.
+No resident watchdog or ongoing CPU polling was added. The prior system init hook remains installed.
+
+Direct-integration research resumed: TOPDON's public TOPDONOBD repository README describes an iOS application using ELM327 adapters. It does not establish a documented TopScan07DS interface or justify repeating ATZ. Thermal is a separate SDK.
+Primary sources inspected: https://github.com/TopdonTechnology/TOPDONOBD and https://github.com/TopdonTechnology .
+The manufacturer FAQ continues to describe official-app pairing/activation: https://service.topdon.com/portal/zh/kb/articles/topscan-carpal .
+No unsupported commands were sent. Main goal remains native AutoDiag read-only OBD using the existing TopScan; missing authorized model-specific interface remains the critical dependency.
