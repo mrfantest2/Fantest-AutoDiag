@@ -37,9 +37,10 @@ public final class CanWorkspaceActivity extends Activity {
   if(page==0)listener();else finder();
  }
  private void listener(){
-  LinearLayout info=card(root);info.addView(text("Raw CAN capture unavailable",17,INK,true));info.addView(text("TopScan07DS connected over SPP but returned no identity bytes in the recorded ATZ probe. Its raw-CAN protocol remains unverified. External files can be analyzed offline.",12,MUTED,false));
+  LinearLayout info=card(root);info.addView(text("Raw CAN capture unavailable — connected adapter protocol not verified.",17,INK,true));info.addView(text("TopScan07DS connected over SPP but returned no identity bytes in the recorded ATZ probe. Its raw-CAN protocol remains unverified. External files can be analyzed offline.",12,MUTED,false));
   Button capture=button("Start capture — unavailable",()->{},false);capture.setEnabled(false);capture.setAlpha(.45f);info.addView(capture);
   LinearLayout tools=row();action(tools,"Import CSV",this::importCsv,true);action(tools,"Recordings",this::history,false);action(tools,"Export",this::exportMenu,false);root.addView(tools);
+  LinearLayout extra=row();action(extra,"Decode frame",this::decodeFrame,false);action(extra,"Clear display",()->new AlertDialog.Builder(this).setTitle("Clear displayed recording?").setMessage("Saved recordings remain in history.").setPositiveButton("Clear",(d,w)->{current=null;frames=Collections.emptyList();prefs.edit().remove("current").apply();updateFrames();}).setNegativeButton("Cancel",null).show(),false);root.addView(extra);
   summary=text("",12,MUTED,false);root.addView(summary);
   query=new EditText(this);query.setTextColor(INK);query.setHintTextColor(MUTED);query.setTextSize(14);query.setSingleLine();query.setHint("Search CAN ID or payload hex");root.addView(query);
   frameList=new ListView(this);frameList.setDividerHeight(dp(6));frameList.setDivider(new android.graphics.drawable.ColorDrawable(BG));root.addView(frameList,new LinearLayout.LayoutParams(-1,0,1));
@@ -105,4 +106,38 @@ public final class CanWorkspaceActivity extends Activity {
   finderScroll.post(()->finderScroll.smoothScrollTo(0,results.getTop()));
  }
  private void exportAnalysis(){if(candidates==null||!selected(baseline).id.equals(analysisA)||!selected(labeled).id.equals(analysisB)){note("Compare first","Run Compare for the current selections before exporting.");return;}try{JSONObject o=new JSONObject();o.put("source",CanSessionRepository.SOURCE);o.put("interpretation","BYTE_CHANGE_HYPOTHESES_NOT_VERIFIED_SIGNALS");o.put("baseline_id",analysisA);o.put("labeled_id",analysisB);o.put("observation_label",analysisSignal);o.put("baseline_name",repo.get(analysisA).name);o.put("labeled_name",repo.get(analysisB).name);o.put("baseline_condition",analysisConditionA);o.put("labeled_condition",analysisConditionB);JSONArray array=new JSONArray();for(CanCandidateFinder.Candidate c:candidates){JSONObject item=new JSONObject();item.put("can_id",Long.toHexString(c.arbitrationId).toUpperCase(Locale.ROOT));item.put("format",c.extended?"EXTENDED":"STANDARD");item.put("byte_index",c.byteIndex);item.put("baseline_samples",c.baselineSamples);item.put("labeled_samples",c.labeledSamples);item.put("baseline_mean",c.baselineMean);item.put("labeled_mean",c.labeledMean);item.put("change",c.change);item.put("heuristic_score",c.score);array.put(item);}o.put("candidates",array);export(o.toString(2),"application/json","autodiag-offline-analysis.json");}catch(Exception e){fail(e);}}
+ private void decodeFrame(){
+  if(frames.isEmpty()){note("No frames","Import or open an external recording first.");return;}
+  LinearLayout form=col();form.setPadding(dp(16),dp(8),dp(16),dp(8));
+  form.addView(text("Offline candidate definition — never a confirmed vehicle signal",13,MUTED,false));
+  EditText id=new EditText(this);id.setHint("CAN ID hex");id.setText(Long.toHexString(frames.get(0).arbitrationId));form.addView(id);
+  EditText start=new EditText(this);start.setHint("Start bit (DBC LSB0 numbering)");start.setText("0");form.addView(start);
+  EditText length=new EditText(this);length.setHint("Bit length 1..63");length.setText("8");form.addView(length);
+  Spinner endian=choices(form,"Endianness",new String[]{"Intel little endian","Motorola DBC big endian"});
+  CheckBox signed=new CheckBox(this);signed.setText("Signed");signed.setTextColor(INK);form.addView(signed);
+  EditText scale=new EditText(this);scale.setHint("Scale");scale.setText("1");form.addView(scale);
+  EditText offset=new EditText(this);offset.setHint("Offset");offset.setText("0");form.addView(offset);
+  ScrollView scroll=new ScrollView(this);scroll.addView(form);
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Decode candidate").setView(scroll).setPositiveButton("Decode",null).setNegativeButton("Cancel",null).create();
+  dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view->{
+   try{
+    long canId=Long.parseLong(id.getText().toString().trim(),16);int bit=Integer.parseInt(start.getText().toString().trim()),bits=Integer.parseInt(length.getText().toString().trim());
+    double factor=Double.parseDouble(scale.getText().toString()),bias=Double.parseDouble(offset.getText().toString());
+    StringBuilder output=new StringBuilder("OFFLINE CANDIDATE · UNCONFIRMED\n");int count=0,invalid=0;long first=-1,last=-1;
+    for(CanSignalDecoder.Frame f:frames)if(f.arbitrationId==canId){
+     try{long raw=endian.getSelectedItemPosition()==0?CanSignalDecoder.littleEndian(f,bit,bits,signed.isChecked()):CanSignalDecoder.bigEndian(f,bit,bits,signed.isChecked());
+      double physical=CanSignalDecoder.physical(raw,factor,bias);if(!Double.isFinite(physical))throw new IllegalArgumentException("Non-finite value");
+      if(first<0)first=f.timestampMs;last=f.timestampMs;if(count++<20)output.append(f.timestampMs).append(" ms: ").append(physical).append("\n");
+     }catch(IllegalArgumentException e){invalid++;}
+    }
+    if(count==0)throw new IllegalArgumentException("No matching decodable frames; check ID and bit range");
+    output.append("Samples: ").append(count).append("; incompatible payloads: ").append(invalid);
+    output.append("\nFrequency: ").append(last>first?String.format(Locale.ROOT,"%.2f Hz",(count-1)*1000.0/(last-first)):"insufficient time span");
+    String definition=id.getText()+"|"+bit+"|"+bits+"|"+endian.getSelectedItemPosition()+"|"+signed.isChecked()+"|"+factor+"|"+bias;
+    new AlertDialog.Builder(this).setTitle("Candidate results").setMessage(output.toString()).setPositiveButton("Save candidate",(d,w)->{prefs.edit().putString("candidate_definition",definition).apply();note("Candidate saved","Definition saved locally as UNCONFIRMED. Physical repeatability is not established.");}).setNeutralButton("Export JSON",(d,w)->{try{JSONObject o=new JSONObject();o.put("state","UNCONFIRMED_CANDIDATE");o.put("source",CanSessionRepository.SOURCE);o.put("definition",definition);o.put("samples",countFrames(canId));export(o.toString(2),"application/json","autodiag-candidate.json");}catch(Exception e){fail(e);}}).setNegativeButton("Close",null).show();
+   }catch(Exception e){fail(e);}
+  }));dialog.show();
+ }
+ private int countFrames(long id){int n=0;for(CanSignalDecoder.Frame f:frames)if(f.arbitrationId==id)n++;return n;}
+
 }
