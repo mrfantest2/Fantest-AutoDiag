@@ -5,3 +5,6 @@ Build and existing JVM regressions passed. Garage launch and version verified ph
 Implemented A/B confirm/back with configurable swap, L1/R1 page switching in Garage and CAN workspace, reduced small-screen gutters and controller configuration entry. Default Android focus navigation retained.
 Remaining acceptance: physical D-pad/analog behavior, visible focus styling, all tabs and dialogs, remapping persistence, touch/scroll layout polish and screenshot visual review. Existing long Garage content remains scrollable. Full controller support is PARTIAL, not complete. No ECU or adapter commands sent.
 Evidence on 10ZIG: /tmp/autodiag-rp2/autodiag-rp2.png; build log on MASTER-PC: C:\Projects\FantestAutoDiag-Artifacts\CP015-controller-build.log.
+## Compact flow 0.9.4 / code 17
+Installed and launched on physical RP2+. Reviewed actual 640x480 screenshot: one-line header, two-column dashboard, Connect/Scan/CAN Listener/Signal Finder visible without scrolling. Controller help moved into Settings; focused buttons use contrasting background. CAN shortcut opens workspace. Physical button and all-dialog coverage remain pending. Initial compile failure corrected; JVM tests and debug build passed before final spacing refinement; final debug rebuild passed. Evidence /tmp/autodiag-rp2/rp2-compact-final.png on 10ZIG.
+

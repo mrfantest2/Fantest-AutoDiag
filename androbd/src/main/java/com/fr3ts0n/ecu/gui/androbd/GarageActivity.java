@@ -138,7 +138,9 @@ public final class GarageActivity extends Activity {
             root.addView(bottom,new LinearLayout.LayoutParams(-1,-2));
         }
     }
+    private boolean compactScreen(){return getResources().getConfiguration().screenHeightDp<480;}
     private void header(LinearLayout page){
+        if(compactScreen()){LinearLayout bar=row();bar.setGravity(Gravity.CENTER_VERTICAL);bar.addView(label("FANTEST / AUTODIAG · "+TABS[selected],17,INK,true),new LinearLayout.LayoutParams(0,-2,1));bar.addView(iconButton("Settings","Settings",this::showMore),new LinearLayout.LayoutParams(dp(48),dp(48)));page.addView(bar);return;}
         LinearLayout top=row();top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout title=column();
         if(selected==0){
@@ -176,15 +178,7 @@ public final class GarageActivity extends Activity {
         clickable(item,title,run);item.setSelected(active);parent.addView(item,spaced());
     }
     private void garage(LinearLayout page){
-        if(getResources().getConfiguration().screenHeightDp<480){
-            addAction(page,"Controller: D-pad focus · A select · B back · L/R tabs",()->{
-                boolean swap=getSharedPreferences("autodiag_controller",0).getBoolean("swap_ab",false);
-                new AlertDialog.Builder(this).setTitle("Controller mapping").setSingleChoiceItems(new String[]{"A confirm / B back","B confirm / A back"},swap?1:0,(dialog,which)->{
-                    getSharedPreferences("autodiag_controller",0).edit().putBoolean("swap_ab",which==1).apply();dialog.dismiss();
-                }).setNegativeButton("Close",null).show();
-            },false,"controller_mapping");
-        }
-
+        if(compactScreen()){compactGarage(page);return;}
         LinearLayout content=wide?row():column();page.addView(content,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout primary=column(),details=column();
         content.addView(primary,wide?new LinearLayout.LayoutParams(0,-2,3):new LinearLayout.LayoutParams(-1,-2));
@@ -313,14 +307,14 @@ public final class GarageActivity extends Activity {
     private TextView pill(String text,int color){TextView t=label(text,10,color==YELLOW||color==0xff9de448?BG:INK,true);t.setPadding(dp(9),dp(6),dp(9),dp(6));t.setGravity(Gravity.CENTER);GradientDrawable d=panel(color);d.setCornerRadius(dp(9));t.setBackground(d);return t;}
     private ImageView icon(String kind,int color){ImageView v=new ImageView(this);v.setImageDrawable(new WorkspaceGraphics.Icon(kind,color));v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);return v;}
     private Button iconButton(String title,String kind,Runnable callback){Button b=action("",callback,false);b.setContentDescription(title);b.setPadding(dp(12),dp(10),dp(12),dp(10));b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x3320d4f0),null,null));WorkspaceGraphics.Icon i=new WorkspaceGraphics.Icon(kind,MUTED);i.setBounds(0,0,dp(24),dp(24));b.setCompoundDrawables(i,null,null,null);return b;}
-    private void clickable(View view,String description,Runnable callback){view.setContentDescription(description);view.setFocusable(true);view.setClickable(true);view.setOnClickListener(v->callback.run());view.setOnFocusChangeListener((v,focus)->v.setAlpha(focus?.72f:1f));}
+    private void clickable(View view,String description,Runnable callback){view.setContentDescription(description);view.setFocusable(true);view.setClickable(true);view.setOnClickListener(v->callback.run());view.setOnFocusChangeListener((v,focus)->{v.setAlpha(1f);v.setBackground(focus?panel(0xff24566b):null);});}
     private void spaceHorizontal(LinearLayout row,int width){View v=new View(this);row.addView(v,new LinearLayout.LayoutParams(dp(width),1));}
     private void showMore() {
-        String[] labels={TABS[5],TABS[3],TABS[6],TABS[7],"CAN Listener","Signal Finder"};
+        String[] labels={TABS[5],TABS[3],TABS[6],TABS[7],"CAN Listener","Signal Finder","Controller mapping"};
         int[] pages={5,3,6,7};
         new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert)
             .setTitle("Settings & tools")
-            .setItems(labels,(dialog,which)->{if(which>=4){startActivity(new Intent(this,CanWorkspaceActivity.class).putExtra("tab",which-4));return;}selected=pages[which];render();})
+            .setItems(labels,(dialog,which)->{if(which==6){controllerMapping();return;}if(which>=4){startActivity(new Intent(this,CanWorkspaceActivity.class).putExtra("tab",which-4));return;}selected=pages[which];render();})
             .show();
     }
     private void connection(LinearLayout page) {
@@ -382,17 +376,17 @@ public final class GarageActivity extends Activity {
         return t;
     }
     private LinearLayout.LayoutParams spaced(){
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(6),0,dp(6));return p;
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(compactScreen()?2:6),0,dp(compactScreen()?2:6));return p;
     }
     private LinearLayout card(LinearLayout parent,String title){
-        LinearLayout c=column();c.setPadding(dp(14),dp(12),dp(14),dp(12));c.setBackground(panel(PANEL));
+        LinearLayout c=column();c.setPadding(dp(compactScreen()?8:14),dp(compactScreen()?4:12),dp(compactScreen()?8:14),dp(compactScreen()?4:12));c.setBackground(panel(PANEL));
         parent.addView(c,spaced());if(!title.isEmpty())c.addView(label(title,11,CYAN,true));return c;
     }
     private Button action(String text,Runnable callback,boolean primary){
         Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setTextSize(14);
         b.setTextColor(primary?BG:INK);
         b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x4420d4f0),panel(primary?CYAN:0xff203347),null));
-        b.setOnFocusChangeListener((v,focused)->v.setAlpha(focused?.75f:1f));
+        b.setOnFocusChangeListener((v,focused)->{v.setAlpha(1f);v.setElevation(dp(focused?8:0));v.setScaleX(focused?.97f:1f);b.setTextColor(focused?INK:primary?BG:INK);b.setBackground(panel(focused?0xff24566b:primary?CYAN:0xff203347));});
         b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setPadding(dp(12),dp(10),dp(12),dp(10));
         b.setOnClickListener(v->callback.run());return b;
     }
@@ -464,5 +458,34 @@ public final class GarageActivity extends Activity {
   if(key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_R1){if(event.getRepeatCount()==0){navigate((selected+(key==KeyEvent.KEYCODE_BUTTON_R1?1:TABS.length-1))%TABS.length);}return true;}
   return super.onKeyDown(key,event);
  }
+
+    private void controllerMapping(){
+        boolean swap=getSharedPreferences("autodiag_controller",0).getBoolean("swap_ab",false);
+        new AlertDialog.Builder(this).setTitle("Controller · D-pad focus / L1-R1 pages")
+            .setSingleChoiceItems(new String[]{"A confirm / B back","B confirm / A back"},swap?1:0,(dialog,which)->{
+                getSharedPreferences("autodiag_controller",0).edit().putBoolean("swap_ab",which==1).apply();dialog.dismiss();
+            }).setNegativeButton("Close",null).show();
+    }
+    private void compactGarage(LinearLayout page){
+        LinearLayout grid=row();grid.setGravity(Gravity.TOP);page.addView(grid);
+        LinearLayout left=column(),right=column();
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(0,0,dp(8),0);grid.addView(left,lp);
+        grid.addView(right,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout vehicle=card(left,"VEHICLE");
+        profile=label("",16,INK,true);vehicle.addView(profile);refresh();
+        vehicle.addView(label(prefs.getString("year","")+" · support unverified",11,MUTED,false));
+        addAction(vehicle,"Choose vehicle",this::vehicle,false,"choose_vehicle");
+        addAction(vehicle,"Vehicle scan",()->navigate(1),true,"open_scan");
+        LinearLayout connection=card(right,"CONNECTION");
+        adapterStatus=label(adapterSummary(),11,MUTED,false);connection.addView(adapterStatus);
+        addAction(connection,"Connect adapter",()->navigate(5),true,"open_connection");
+        addAction(right,"Vehicle photo",this::chooseVehiclePhoto,false,"choose_photo");
+        LinearLayout tools=row();actionPair(tools,"CAN Listener",0);actionPair(tools,"Signal Finder",1);page.addView(tools);
+        page.addView(label("D-pad navigate · A/B select/back · L/R pages · read-only",10,MUTED,false));
+    }
+    private void actionPair(LinearLayout row,String title,int tab){
+        Button b=action(title,()->startActivity(new Intent(this,CanWorkspaceActivity.class).putExtra("tab",tab)),false);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(dp(3),dp(4),dp(3),dp(4));row.addView(b,lp);
+    }
 
 }
