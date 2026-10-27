@@ -23,3 +23,6 @@ TOPDON protocol, live OBD readings, real CAN capture and physical signal repeata
 
 ## Remaining
 Physical Android 9 photo-picker, EXIF and lifecycle acceptance; phone/tablet visual QA; verified global/Chinese model/year/market data; licensed catalogue image pack and attribution; full mockup parity; remaining offline Signal Finder features; live adapter provider.
+
+## Later device validation — 2026-10-27
+The earlier offline/deployment status above is superseded: Deck connectivity returned, version 0.9.6 / code 19 installed successfully with app data retained, and all three VehiclePhotoLoaderDeviceTest tests passed on real BlissOS Android 13. Android 9/RP2+ photo-picker, restart/provider-edge cases and full visual QA remain pending. Official TopScan account sign-in and engine-on OBD readings also succeeded; this does not establish AutoDiag's TOPDON driver compatibility. See CP011_RESUMED_ACCEPTANCE.md for separate official-app and direct-AutoDiag test evidence.
