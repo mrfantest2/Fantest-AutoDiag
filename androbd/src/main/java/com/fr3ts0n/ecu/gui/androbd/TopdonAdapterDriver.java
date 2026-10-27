@@ -34,7 +34,7 @@ public final class TopdonAdapterDriver {
  /** An integration must explicitly supply a documented implementation. */
  public void registerDocumentedProtocol(Protocol protocol){
   if(protocol==null||!protocol.documented())throw new IllegalArgumentException("Verified protocol required");
-  documented=true;
+  documented=true;failure=Failure.NONE;
  }
  public interface Protocol {
   boolean documented();
@@ -54,17 +54,19 @@ public final class TopdonAdapterDriver {
    if(protocol==null||!protocol.documented()||transport==null)throw new IllegalArgumentException("Documented protocol and transport required");
    this.protocol=protocol;this.transport=transport;
   }
-  public void open() throws Exception {if(open)throw new IllegalStateException("Already open");transport.connect();open=true;}
+  public void open() throws Exception {if(open)throw new IllegalStateException("Already open");try{transport.connect();open=true;}catch(Exception error){transport.disconnect();throw error;}}
   public byte[] readOnly(byte[] request,long timeoutMs) throws Exception {
    if(!open)throw new IllegalStateException("Session closed");
    if(request==null||timeoutMs<1||timeoutMs>30000)throw new IllegalArgumentException("Invalid request or timeout");
    byte[] framed=protocol.frameReadOnly(request.clone());
    if(framed==null||framed.length==0)throw new IllegalArgumentException("Empty frame");
+   try{
    byte[] response=transport.exchange(framed.clone(),timeoutMs);
-   if(response==null)throw new IllegalStateException("No response");
+   if(response==null||response.length==0)throw new IllegalStateException("No response");
    byte[] parsed=protocol.parseResponse(response.clone());
-   if(parsed==null)throw new IllegalStateException("Invalid response");
+   if(parsed==null||parsed.length==0)throw new IllegalStateException("Invalid response");
    return parsed.clone();
+   }catch(Exception error){close();throw error;}
   }
   public void close(){if(open){open=false;transport.disconnect();}}
  }
