@@ -182,12 +182,13 @@ public final class GarageActivity extends Activity {
         if(wide){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,2);lp.setMargins(dp(18),0,0,0);content.addView(details,lp);}
         LinearLayout vehicle=card(primary,"");
         LinearLayout hero=row();hero.setGravity(Gravity.CENTER_VERTICAL);
-        WorkspaceGraphics.Car art=new WorkspaceGraphics.Car(this);hero.addView(art,new LinearLayout.LayoutParams(dp(wide?180:125),dp(wide?100:88)));
+        View art=vehiclePhoto();hero.addView(art,new LinearLayout.LayoutParams(dp(wide?180:125),dp(wide?100:88)));
         LinearLayout info=column();profile=label("",18,INK,true);info.addView(profile);refresh();
         info.addView(label(prefs.getString("year","").isEmpty()?"Standard OBD-II profile":prefs.getString("year","")+" · Saved profile",12,MUTED,false));
         addAction(info,"Change vehicle",this::vehicle,false,"choose_vehicle");
         LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(0,-2,1);ip.setMargins(dp(10),0,0,0);hero.addView(info,ip);vehicle.addView(hero);
-        vehicle.addView(label("Generic illustration · compatibility not yet verified",10,MUTED,false));
+        vehicle.addView(label(prefs.contains("photo_uri")?"Your vehicle photo · diagnostic support unverified":"No vehicle photo selected · diagnostic support unverified",10,MUTED,false));
+        addAction(vehicle,"Choose vehicle photo",this::chooseVehiclePhoto,false,"choose_vehicle_photo");
         LinearLayout adapter=card(primary,"");
         iconTitle(adapter,"Connection","Adapter not connected","Connect a compatible adapter to begin.",INK);
         adapterStatus=label(adapterSummary(),11,MUTED,false);adapter.addView(adapterStatus);
@@ -197,7 +198,7 @@ public final class GarageActivity extends Activity {
         if(!wide)notice(primary,"Enhanced functions: not validated");
         else{
             LinearLayout overview=card(details,"VEHICLE OVERVIEW");
-            overview.addView(new WorkspaceGraphics.Car(this),new LinearLayout.LayoutParams(-1,dp(124)));
+            overview.addView(vehiclePhoto(),new LinearLayout.LayoutParams(-1,dp(124)));
             overview.addView(label("Standard OBD-II",19,INK,true));overview.addView(label("Profile selection does not enable manufacturer coverage.",13,MUTED,false));
             moduleRow(overview,"Engine","Powertrain","Engine / emissions","Not verified",false,null);
             moduleRow(overview,"Fault codes","ABS / SRS","Enhanced modules","Not validated",false,null);
@@ -390,6 +391,33 @@ public final class GarageActivity extends Activity {
         Button b=action(text,callback,primary);b.setContentDescription(text);c.addView(b,spaced());
     }
     private void spacer(LinearLayout c,int height){View v=new View(this);c.addView(v,new LinearLayout.LayoutParams(1,dp(height)));}
+    private void chooseVehiclePhoto(){
+        Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*")
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try{startActivityForResult(pick,1401);}catch(ActivityNotFoundException e){Toast.makeText(this,"No image picker available",Toast.LENGTH_LONG).show();}
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=1401||result!=RESULT_OK||data==null||data.getData()==null)return;
+        Uri uri=data.getData();
+        try{
+            getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            String previous=prefs.getString("photo_uri","");
+            prefs.edit().putString("photo_uri",uri.toString()).apply();
+            if(!previous.isEmpty()&&!previous.equals(uri.toString()))try{getContentResolver().releasePersistableUriPermission(Uri.parse(previous),Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+            render();
+        }catch(SecurityException e){Toast.makeText(this,"Photo access could not be retained; choose another image",Toast.LENGTH_LONG).show();}
+    }
+    private View vehiclePhoto(){
+        String saved=prefs.getString("photo_uri","");
+        if(!saved.isEmpty())try{
+            android.graphics.Bitmap bitmap=getContentResolver().loadThumbnail(Uri.parse(saved),new android.util.Size(640,360),null);
+            ImageView photo=new ImageView(this);photo.setImageBitmap(bitmap);photo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            photo.setContentDescription("Selected vehicle photograph");return photo;
+        }catch(Exception e){/* Missing provider or revoked access: preserve profile and allow reselection. */}
+        TextView empty=label("Vehicle photo\nnot selected",13,MUTED,false);empty.setGravity(Gravity.CENTER);empty.setBackground(panel(PANEL));return empty;
+    }
     private void refresh(){
         if(profile!=null){
             String make=prefs.getString("make","Generic OBD-II"),model=prefs.getString("model","");
