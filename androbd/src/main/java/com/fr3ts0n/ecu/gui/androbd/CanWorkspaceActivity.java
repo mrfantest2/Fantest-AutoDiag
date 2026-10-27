@@ -37,7 +37,7 @@ public final class CanWorkspaceActivity extends Activity {
   if(page==0)listener();else finder();
  }
  private void listener(){
-  LinearLayout info=card(root);info.addView(text("Raw CAN capture unavailable — connected adapter protocol not verified.",17,INK,true));info.addView(text("TopScan07DS connected over SPP but returned no identity bytes in the recorded ATZ probe. Its raw-CAN protocol remains unverified. External files can be analyzed offline.",12,MUTED,false));
+  LinearLayout info=card(root);info.addView(text("Raw CAN capture unavailable — connected adapter protocol not verified.",17,INK,true));info.addView(text("Recorded probe: TopScan07DS accepted an SPP connection but returned no identity bytes. This is historical evidence, not a current live connection. Raw-CAN protocol remains unverified; external files can be analyzed offline.",12,MUTED,false));
   Button capture=button("Start capture — unavailable",()->{},false);capture.setEnabled(false);capture.setAlpha(.45f);info.addView(capture);
   LinearLayout tools=row();action(tools,"Import CSV",this::importCsv,true);action(tools,"Recordings",this::history,false);action(tools,"Export",this::exportMenu,false);root.addView(tools);
   LinearLayout extra=row();action(extra,"Decode frame",this::decodeFrame,false);action(extra,"Clear display",()->new AlertDialog.Builder(this).setTitle("Clear displayed recording?").setMessage("Saved recordings remain in history.").setPositiveButton("Clear",(d,w)->{current=null;frames=Collections.emptyList();prefs.edit().remove("current").apply();updateFrames();}).setNegativeButton("Cancel",null).show(),false);root.addView(extra);
