@@ -127,7 +127,7 @@ public final class GarageActivity extends Activity {
             body.addView(rail,new LinearLayout.LayoutParams(dp(176),-1));
         }
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
-        LinearLayout page=column();int gutter=dp(wide?22:16);page.setPadding(gutter,dp(wide?24:12),gutter,dp(24));scroll.addView(page);
+        LinearLayout page=column();int gutter=dp(getResources().getConfiguration().screenHeightDp<480?8:wide?22:16);page.setPadding(gutter,dp(wide?24:12),gutter,dp(24));scroll.addView(page);
         body.addView(scroll,new LinearLayout.LayoutParams(0,-1,1));
         header(page);
         if(selected==0)garage(page);else if(selected==1)scanPage(page);else if(selected==2)liveDataPage(page);
@@ -151,7 +151,7 @@ public final class GarageActivity extends Activity {
         top.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         if(demo){TextView badge=pill("DEMO",YELLOW);top.addView(badge);spaceHorizontal(top,8);}
         Button settings=iconButton(selected==0?"Settings":demo?"End demo":"Settings",selected==0?"Settings":demo?"Back":"Settings",()->{if(demo&&selected!=0){demo=false;render();}else showMore();});
-        top.addView(settings,new LinearLayout.LayoutParams(dp(48),dp(48)));page.addView(top);spacer(page,selected==0?12:16);
+        top.addView(settings,new LinearLayout.LayoutParams(dp(48),dp(48)));page.addView(top);spacer(page,getResources().getConfiguration().screenHeightDp<480?6:selected==0?12:16);
         if(selected==0){
             LinearLayout row=row();row.setGravity(Gravity.CENTER_VERTICAL);
             row.addView(label("Your garage",20,INK,true),new LinearLayout.LayoutParams(0,-2,1));
@@ -176,6 +176,15 @@ public final class GarageActivity extends Activity {
         clickable(item,title,run);item.setSelected(active);parent.addView(item,spaced());
     }
     private void garage(LinearLayout page){
+        if(getResources().getConfiguration().screenHeightDp<480){
+            addAction(page,"Controller: D-pad focus · A select · B back · L/R tabs",()->{
+                boolean swap=getSharedPreferences("autodiag_controller",0).getBoolean("swap_ab",false);
+                new AlertDialog.Builder(this).setTitle("Controller mapping").setSingleChoiceItems(new String[]{"A confirm / B back","B confirm / A back"},swap?1:0,(dialog,which)->{
+                    getSharedPreferences("autodiag_controller",0).edit().putBoolean("swap_ab",which==1).apply();dialog.dismiss();
+                }).setNegativeButton("Close",null).show();
+            },false,"controller_mapping");
+        }
+
         LinearLayout content=wide?row():column();page.addView(content,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout primary=column(),details=column();
         content.addView(primary,wide?new LinearLayout.LayoutParams(0,-2,3):new LinearLayout.LayoutParams(-1,-2));
@@ -443,5 +452,17 @@ public final class GarageActivity extends Activity {
   String[] urls={"https://github.com/fr3ts0n/AndrOBD","https://github.com/OBDb/BYD-Atto-3","https://github.com/OBDb/BYD-Dolphin-Mini","https://github.com/OBDb/Haval-H6-HEV","https://docs.openvehicles.com/en/latest/components/vehicle_mgev/docs/index.html","https://github.com/aciseau/geely-ex5-obd-mqtt-gateway","https://github.com/rnd-ash/ecu_diagnostics","https://github.com/mercedes-benz/odxtools","https://www.topdon.com/pages/vehicle-coverage"};
   new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("References · not tested coverage").setItems(labels,(d,w)->open(urls[w])).setNegativeButton("Close",null).show();}
  void open(String url){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){Toast.makeText(this,url,Toast.LENGTH_LONG).show();}}
+
+ @Override public boolean onKeyDown(int key,KeyEvent event){
+  boolean pad=(event.getSource()&android.view.InputDevice.SOURCE_GAMEPAD)==android.view.InputDevice.SOURCE_GAMEPAD;
+  if(!pad)return super.onKeyDown(key,event);
+  boolean swap=getSharedPreferences("autodiag_controller",0).getBoolean("swap_ab",false);
+  int confirm=swap?KeyEvent.KEYCODE_BUTTON_B:KeyEvent.KEYCODE_BUTTON_A;
+  int back=swap?KeyEvent.KEYCODE_BUTTON_A:KeyEvent.KEYCODE_BUTTON_B;
+  if(key==confirm){if(event.getRepeatCount()==0){View focused=getCurrentFocus();if(focused!=null)focused.performClick();}return true;}
+  if(key==back){if(event.getRepeatCount()==0)onBackPressed();return true;}
+  if(key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_R1){if(event.getRepeatCount()==0){navigate((selected+(key==KeyEvent.KEYCODE_BUTTON_R1?1:TABS.length-1))%TABS.length);}return true;}
+  return super.onKeyDown(key,event);
+ }
 
 }

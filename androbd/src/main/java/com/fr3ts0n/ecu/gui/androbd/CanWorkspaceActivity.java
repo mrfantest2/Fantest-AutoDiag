@@ -27,7 +27,7 @@ public final class CanWorkspaceActivity extends Activity {
  private void async(Runnable task){if(busy){note("Please wait","An offline operation is still running.");return;}busy=true;worker.execute(()->{try{task.run();}finally{runOnUiThread(()->busy=false);}});}
  private void display(Runnable task){runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())task.run();});}
  private void show(int page){
-  if(tab==1&&baseline!=null&&activeDraftKey!=null)selection();tab=page;candidates=null;root=col();root.setBackgroundColor(BG);root.setPadding(dp(16),dp(12),dp(16),dp(10));setContentView(root);
+  if(tab==1&&baseline!=null&&activeDraftKey!=null)selection();tab=page;candidates=null;root=col();root.setBackgroundColor(BG);root.setPadding(dp(8),dp(6),dp(8),dp(6));setContentView(root);
   androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{androidx.core.graphics.Insets b=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());v.setPadding(dp(16)+b.left,dp(12)+b.top,dp(16)+b.right,dp(10)+b.bottom);return insets;});
   root.addView(text("FANTEST / AUTODIAG",12,CYAN,true));LinearLayout nav=row();
   action(nav,"Scanner",()->startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)),false);action(nav,"CAN Listener",()->show(0),page==0);action(nav,"Signal Finder",()->show(1),page==1);root.addView(nav);
@@ -139,5 +139,17 @@ public final class CanWorkspaceActivity extends Activity {
   }));dialog.show();
  }
  private int countFrames(long id){int n=0;for(CanSignalDecoder.Frame f:frames)if(f.arbitrationId==id)n++;return n;}
+
+ @Override public boolean onKeyDown(int key,KeyEvent event){
+  boolean pad=(event.getSource()&android.view.InputDevice.SOURCE_GAMEPAD)==android.view.InputDevice.SOURCE_GAMEPAD;
+  if(!pad)return super.onKeyDown(key,event);
+  boolean swap=getSharedPreferences("autodiag_controller",0).getBoolean("swap_ab",false);
+  int confirm=swap?KeyEvent.KEYCODE_BUTTON_B:KeyEvent.KEYCODE_BUTTON_A;
+  int back=swap?KeyEvent.KEYCODE_BUTTON_A:KeyEvent.KEYCODE_BUTTON_B;
+  if(key==confirm){if(event.getRepeatCount()==0){View focused=getCurrentFocus();if(focused!=null)focused.performClick();}return true;}
+  if(key==back){if(event.getRepeatCount()==0)onBackPressed();return true;}
+  if(key==KeyEvent.KEYCODE_BUTTON_L1||key==KeyEvent.KEYCODE_BUTTON_R1){if(event.getRepeatCount()==0){show(tab==0?1:0);}return true;}
+  return super.onKeyDown(key,event);
+ }
 
 }
