@@ -2,6 +2,7 @@
 
 Date: 2026-10-28, Asia/Dubai. Production HOLD. PR #1 remains draft.
 Predecessor checkpoint: `CP020_SAFE_DIAGNOSTICS_ACCEPTANCE.md` (same branch). CP020 guards are unchanged and remain in force.
+Source head: `80e8573a66a8e19f2f390e78189c007c1f83d6c4`(importer commit `30fea2e05aba05e264c51496c1caf559180d5bf6` and one refinement in the same window); branch `feature/cp020-safe-diagnostics`, pushed to `feature/adaptive-workspace` in PR #1.
 
 ## Checkpoint objective
 
