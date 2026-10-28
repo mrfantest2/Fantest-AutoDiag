@@ -306,6 +306,7 @@ public class MainActivity extends PluginManager
     }
     void scannerAction(String action){
         if("can".equals(action)||"finder".equals(action)){startActivity(new Intent(this,CanWorkspaceActivity.class).putExtra("tab","finder".equals(action)?1:0).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));return;}
+        if("recorded".equals(action)){startActivity(new Intent(this,RecordedDiagnosticsActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));return;}
         if("connect".equals(action)){
             if(mode==MODE.DEMO || (mCommService!=null&&(mCommService.getState()==CommService.STATE.CONNECTED||mCommService.getState()==CommService.STATE.CONNECTING))){Toast.makeText(this,"End the current session before choosing another adapter.",Toast.LENGTH_LONG).show();return;}
             new AlertDialog.Builder(this).setTitle("Adapter transport").setItems(new String[]{"Bluetooth Classic / BLE","USB adapter"},(d,i)->{if(i==0)openConnectionTools(null);else{CommService.medium=CommService.MEDIUM.USB;manualBluetoothSelection=true;initSelectedMode();}}).setNegativeButton("Cancel",null).show();return;

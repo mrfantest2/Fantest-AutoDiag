@@ -39,7 +39,7 @@ final class ScannerSurface extends LinearLayout {
   source=text("OFFLINE / CACHED",11,CYAN,true);source.setPadding(dp(10),dp(7),dp(10),dp(7));source.setBackground(panel(0xff123246));top.addView(source,new LayoutParams(0,-2,1));
   Button session=button("Session",this::session,false);LayoutParams sp=new LayoutParams(dp(96),dp(44));sp.setMargins(dp(8),0,0,0);top.addView(session,sp);addView(top);
   detail=text("Connect deliberately to read vehicle data.",11,MUTED,false);addView(detail);
-  LinearLayout workspace=row();for(String name:new String[]{"Scanner","CAN Listener","Signal Finder"}){Button b=button(name,()->{if(name.equals("Scanner"))return;owner.scannerAction(name.equals("CAN Listener")?"can":"finder");},name.equals("Scanner"));LayoutParams p=new LayoutParams(0,dp(44),1);p.setMargins(dp(2),dp(4),dp(2),dp(6));workspace.addView(b,p);}addView(workspace);
+  LinearLayout workspace=row();for(String name:new String[]{"Scanner","CAN Listener","Signal Finder","Recorded"}){Button b=button(name,()->{if(name.equals("Scanner"))return;owner.scannerAction(name.equals("CAN Listener")?"can":name.equals("Signal Finder")?"finder":"recorded");},name.equals("Scanner"));LayoutParams p=new LayoutParams(0,dp(44),1);p.setMargins(dp(2),dp(4),dp(2),dp(6));workspace.addView(b,p);}addView(workspace);
   HorizontalScrollView navScroll=new HorizontalScrollView(owner);navScroll.setHorizontalScrollBarEnabled(false);
   LinearLayout nav=row();String[] labels={"Live data","Vehicle info","Fault codes","Freeze frame"};int[] services={1,9,3,2};
   for(int i=0;i<labels.length;i++){final int svc=services[i];Button b=button(labels[i],()->owner.scannerSelectService(svc),owner.scannerService()==svc);b.setTextSize(12);LayoutParams bp=new LayoutParams(-2,dp(46));bp.setMargins(0,dp(4),dp(6),dp(8));nav.addView(b,bp);}
@@ -87,8 +87,8 @@ final class ScannerSurface extends LinearLayout {
  void restorePresentation(ScannerSurface prior){metric=prior.metric;showList(prior.listMode);refresh();}
  private void style(Button button,boolean selected){button.setSelected(selected);button.setTextColor(selected?BG:INK);button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x4420d4f0),panel(selected?CYAN:0xff203646),null));}
  private void session(){
-  String[] actions={"Connection tools","Save session","Open saved session","Start simulated session","Disconnect / end simulation","Back to Garage"};
-  new AlertDialog.Builder(owner).setTitle("Scanner session").setItems(actions,(d,i)->owner.scannerAction(new String[]{"connect","save","load","demo","stop","garage"}[i])).setNegativeButton("Cancel",null).show();
+  String[] actions={"Connection tools","Save session","Open saved session","Start simulated session","Recorded TopScan diagnostics","Disconnect / end simulation","Back to Garage"};
+  new AlertDialog.Builder(owner).setTitle("Scanner session").setItems(actions,(d,i)->owner.scannerAction(new String[]{"connect","save","load","demo","recorded","stop","garage"}[i])).setNegativeButton("Cancel",null).show();
  }
  void refresh(){
   String s=owner.scannerSource();set(source,s);

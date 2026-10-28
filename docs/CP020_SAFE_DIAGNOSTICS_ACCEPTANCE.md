@@ -2,6 +2,8 @@
 
 Date: 2026-10-28, Asia/Dubai. Production HOLD. PR #1 remains draft.
 
+**Newest checkpoint on this branch: [`CP021_RECORDING_HANDOFF_ACCEPTANCE.md`](CP021_RECORDING_HANDOFF_ACCEPTANCE.md) — recorded-diagnostics importer for converted official TopScan recordings; JVM 230 fresh; QA build v0.9.8/code21; Deck/S25 device acceptance pending Deck availability.** CP020 content below is preserved as history.
+
 Current device workflow: Steam Deck is primary for development acceptance. S25 receives compatible update installations; active QA has moved to the Deck.
 
 ## Source and baseline reconciliation
