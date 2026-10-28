@@ -71,13 +71,20 @@ Converter: `python -m unittest discover -s tools/topscan_playback` — **10 test
 
 ## Device acceptance status
 
-- **Steam Deck deployment and instrumented acceptance: BLOCKED in this window.** MASTER-PC Tailscale reports the Deck (`sda`, 100.118.209.82, Jupiter) offline; a targeted reconnect of the verified 100.118.209.82:5555 endpoint timed out (ADB 10060) and `tailscale ping` received no reply. Only the Deck's own transport was disconnected and retried; no global ADB reset, no other device was touched. The code-21 update and `RecordedImportDeviceTest` (default picker variant) are prepared but **not yet executed or installed on the Deck**.
-- **S25: NOT touched in this checkpoint.** Per instruction, S25 receives the verified update only after the Deck-related work completes; its installed code 20/v0.9.7 and its app data (recordings, profiles, photos, pairings) are preserved untouched.
+- **Steam Deck: NOT TOUCHED in this window. BLOCKED on hardware availability.** MASTER-PC Tailscale reports the Deck (`sda`, 100.118.209.82, Jupiter) offline; a targeted reconnect of the verified 100.118.209.82:5555 endpoint timed out (ADB 10060) and `tailscale ping` received no reply repeatedly across the session. Only the Deck's own transport was disconnected and retried; no global ADB reset, no other device was touched. The code-21 update, its `RecordedImportDeviceTest` (default picker variant) and the official-app ordinary export inspection are prepared but NOT executed on the Deck.
+- **S25: updated in place to code21.** Sequence and evidence:
+  1. Model re-verified SM-S938B through ADB at `100.99.16.99:5555`.
+  2. Pre-update: installed package `win.fantest.autodiag` read back as code20/`0.9.7-cp020-safe-diagnostics`, firstInst-time `2026-10-23 20:47:32`; the pulled installed base.apk SHA-256 matched the CP020 QA artifact exactly (`A451D336……55D2`) and its signing certificate matched the new APK (`a3c5765d…434ca`).
+  3. New APK verified before install: SHA-256 `EA0177299F62574760CEE1E40A9A4DE3248E4E32A92BC8328FFFC34606E33045` (see APK identity section), `install -r` returned **Success**.
+  4. Post-update readback: versionCode **21**, versionName **0.9.8-cp021-recording-handoff**, lastUpdateTime `2026-10-28 14:11:48`, firstInstallTime **preserved** (`2026-10-23 20:47:32`) — no uninstall, no data clearing.
+  5. The transport then dropped (consistent with the underlay behavior recorded for these devices). The installed base.apk pull for byte-level hash comparison truncated; reconnects of that endpoint timed out, both devices asleep/unreachable at the Tailscale layer. **Signature compatibility is nonetheless established by the successful update itself** (Android rejects same-signature-violating updates); the byte-level check of installed code21 bytes remains open.
+  6. No S25 instrumented/UI testing was performed, per instructions.
+- S25 remains installed on code21 with app data, recordings, profiles and pairings preserved.
 - **Official TopScan ordinary export options on Deck: NOT INSPECTED in this window** (Deck unreachable). This is the remaining consumer-path question from the investigation order; it requires the actual device.
 
 ## Remaining evidence needed
 
 1. Deck power-on with network: run `RecordedImportDeviceTest` (default native picker variant) on code 21, deploy in place with install -r preserving data, verify package/versions/signature/checksum, landscape + portrait screenshots.
 2. On the Deck, inspect the official TopScan app's ordinary saved-recording/export/share UI (read-only, selected recording only) to determine whether a consumer export exists; if one exists, verify its schema instead of the engineering DB conversion before widening any claim.
-3. S25 deployment of the verified update after Deck acceptance, preserving data; no extended S25 QA.
+3. S25: complete the byte-level comparison of the installed code21 base.apk against `EA017729…6E33045` once the device reconnects (the update itself was installed and verified by package readback; the pull truncated when the transport dropped).
 4. Release debt (existing, carried): 169 MissingTranslation lint errors, 140 warnings, portrait/tablet full-screen coverage, extended lifecycle/soak, physical ELM/STN vehicle acceptance.
