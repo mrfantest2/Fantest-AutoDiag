@@ -37,10 +37,10 @@ public final class CanWorkspaceActivity extends Activity {
   if(page==0)listener();else finder();
  }
  private void listener(){
-  LinearLayout info=card(root);info.addView(text("Raw CAN capture unavailable — connected adapter protocol not verified.",17,INK,true));info.addView(text("Recorded probe: TopScan07DS accepted an SPP connection but returned no identity bytes. This is historical evidence, not a current live connection. Raw-CAN protocol remains unverified; external files can be analyzed offline.",12,MUTED,false));
+  LinearLayout info=card(root);info.addView(text("Raw CAN capture unavailable: no verified acquisition interface.",17,INK,true));info.addView(text("TOPDON provides no public third-party Android integration interface for this checkpoint. Use the official TopScan app for supported diagnostics. Import external CAN recordings for offline analysis; they are not acquired from TopScan07DS.",12,MUTED,false));
   Button capture=button("Start capture — unavailable",()->{},false);capture.setEnabled(false);capture.setAlpha(.45f);info.addView(capture);
   LinearLayout tools=row();action(tools,"Import CSV",this::importCsv,true);action(tools,"Recordings",this::history,false);action(tools,"Export",this::exportMenu,false);root.addView(tools);
-  LinearLayout extra=row();action(extra,"Decode frame",this::decodeFrame,false);action(extra,"Clear display",()->new AlertDialog.Builder(this).setTitle("Clear displayed recording?").setMessage("Saved recordings remain in history.").setPositiveButton("Clear",(d,w)->{current=null;frames=Collections.emptyList();prefs.edit().remove("current").apply();updateFrames();}).setNegativeButton("Cancel",null).show(),false);root.addView(extra);
+  LinearLayout extra=row();action(extra,"Decode frame",this::decodeFrame,false);action(extra,"ID / frequency",this::frequencySummary,false);action(extra,"Clear display",()->new AlertDialog.Builder(this).setTitle("Clear displayed recording?").setMessage("Saved recordings remain in history.").setPositiveButton("Clear",(d,w)->{current=null;frames=Collections.emptyList();prefs.edit().remove("current").apply();updateFrames();}).setNegativeButton("Cancel",null).show(),false);root.addView(extra);
   summary=text("",12,MUTED,false);root.addView(summary);
   query=new EditText(this);query.setTextColor(INK);query.setHintTextColor(MUTED);query.setTextSize(14);query.setSingleLine();query.setHint("Search CAN ID or payload hex");root.addView(query);
   frameList=new ListView(this);frameList.setDividerHeight(dp(6));frameList.setDivider(new android.graphics.drawable.ColorDrawable(BG));root.addView(frameList,new LinearLayout.LayoutParams(-1,0,1));
@@ -53,6 +53,14 @@ public final class CanWorkspaceActivity extends Activity {
   summary.setText(current==null?"No imported recording. Use Import CSV to begin.":current.name+" • "+frames.size()+" stored frames • "+found.size()+" match\nExternal source authenticity not verified.");
   frameList.setAdapter(new BaseAdapter(){public int getCount(){return found.size();}public Object getItem(int i){return found.get(i);}public long getItemId(int i){return i;}public View getView(int i,View recycled,ViewGroup parent){TextView t=recycled instanceof TextView?(TextView)recycled:text("",13,INK,false);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setBackground(panel(PANEL));CanSignalDecoder.Frame f=found.get(i);t.setText(String.format(Locale.ROOT,"%d ms   %s  %s  DLC %d\n%s",f.timestampMs,Long.toHexString(f.arbitrationId).toUpperCase(Locale.ROOT),f.extended?"EXT":"STD",f.payload.length,f.hex()));return t;}});
   frameList.setOnItemClickListener((p,v,i,id)->{CanSignalDecoder.Frame f=found.get(i);note("Imported frame",f.timestampMs+" ms\nCAN ID "+Long.toHexString(f.arbitrationId).toUpperCase(Locale.ROOT)+"\n"+(f.extended?"Extended":"Standard")+" frame\nPayload "+f.hex()+"\n\nOffline external recording, not verified live vehicle evidence.");});
+ }
+ private void frequencySummary(){
+  if(frames.isEmpty()){note("No imported frames","Import or open a recording first.");return;}
+  StringBuilder message=new StringBuilder("Imported timestamp statistics. Source authenticity and timestamp accuracy are unverified. Frequency = (frame count - 1) / timestamp span; repeated timestamps are retained.\n");
+  for(CanTraceAnalysis.Group g:CanTraceAnalysis.groups(frames)){
+   message.append(String.format(Locale.ROOT,"\n%s 0x%X • %d frames\n%d..%d ms • %s\nPositive intervals %d..%d ms • duplicate timestamps %d • input reversals %d\n",g.extended?"EXT":"STD",g.id,g.count,g.firstMs,g.lastMs,Double.isNaN(g.frequencyHz)?"Frequency unavailable":String.format(Locale.ROOT,"%.3f Hz",g.frequencyHz),g.minIntervalMs,g.maxIntervalMs,g.duplicateTimestamps,g.outOfOrder));
+  }
+  note("CAN ID / frequency",message.toString());
  }
  private void importCsv(){if(busy)return;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Download"));i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/csv","text/comma-separated-values","text/plain","application/csv","application/vnd.ms-excel","application/octet-stream"});startActivityForResult(i,101);}
  private String filename(Uri uri){try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst())return c.getString(0);}catch(Exception ignored){}return "Imported CAN recording.csv";}

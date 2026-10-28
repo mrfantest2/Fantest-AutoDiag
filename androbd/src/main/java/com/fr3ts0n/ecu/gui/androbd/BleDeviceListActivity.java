@@ -69,12 +69,11 @@ public class BleDeviceListActivity extends BtDeviceListActivity {
     @Override protected String pickerTitle() { return "Bluetooth LE adapters"; }
 
     @Override protected String pickerHelpText() {
-        return "Select a BLE adapter to connect through a GATT serial profile. Advertised services and device names are only hints; the scanner verifies supported serial transport and ELM327/STN identity after connection.";
+        return "Select an ELM327/STN candidate for identity verification. Unknown devices expose cached metadata only. An advertised serial service does not prove diagnostic compatibility.";
     }
 
     @Override protected String selectionLabel(BluetoothDevice device) {
-        return device.getBondState() == BluetoothDevice.BOND_BONDED
-                ? "Paired · tap to connect" : "Tap to connect · Android may request pairing if required";
+        return super.selectionLabel(device);
     }
 
     @Override protected void choose(BluetoothDevice device) {

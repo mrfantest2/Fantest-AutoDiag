@@ -16,6 +16,7 @@ final class BluetoothIdentityGate {
     private static final Pattern ELM = Pattern.compile("(?i)^ELM327(?:\\s*v[0-9]+(?:\\.[0-9]+)?[a-z]?)?$");
     private static final Pattern STN = Pattern.compile("(?i)^STN[0-9]{3,4}(?:\\s*v[0-9]+(?:\\.[0-9]+)?)?$");
     private boolean verificationPending = true;
+    private boolean identificationAllowed = true;
     private String identity;
 
     synchronized void onCommand(String command) {
@@ -28,13 +29,15 @@ final class BluetoothIdentityGate {
     }
 
     synchronized Result onResponse(String response) {
+        if (!identificationAllowed) return Result.REJECTED;
         if (!verificationPending) return identity == null ? Result.REJECTED : Result.PASS_THROUGH;
         String line = response == null ? "" : response.trim();
         if (">".equals(line)) {
             verificationPending = false;
             return Result.REJECTED;
         }
-        if (line.endsWith(">")) line = line.substring(0, line.length() - 1).trim();
+        boolean complete = line.endsWith(">");
+        if (complete) line = line.substring(0, line.length() - 1).trim();
         String upper = line.toUpperCase(Locale.ROOT);
         if (ELM.matcher(line).matches() || STN.matcher(line).matches()) {
             identity = line;
@@ -45,7 +48,7 @@ final class BluetoothIdentityGate {
         if ("ATZ".equals(upper) || "ATI".equals(upper) || "OK".equals(upper) || line.isEmpty()) {
             return Result.WAIT;
         }
-        if (line.contains(">") || "?".equals(upper) || "ERROR".equals(upper)
+        if (complete || line.contains(">") || "?".equals(upper) || "ERROR".equals(upper)
                 || upper.startsWith("NODATA") || upper.startsWith("UNABLE")) {
             verificationPending = false;
             return Result.REJECTED;
@@ -53,10 +56,15 @@ final class BluetoothIdentityGate {
         return Result.WAIT;
     }
 
+    synchronized void resetForBluetoothTarget(String name, String address) {
+        identificationAllowed = BluetoothProtocolPolicy.mayIdentify(name, address);
+        reset();
+    }
+
     synchronized void reset() { verificationPending = true; identity = null; }
 
     synchronized boolean allowsCommand(String command) {
-        if (command == null) return false;
+        if (!identificationAllowed || command == null) return false;
         String value = command.trim().toUpperCase(Locale.ROOT);
         if (value.contains("\r") || value.contains("\n")) return false;
         value = value.replace(" ", "").replace("\t", "");

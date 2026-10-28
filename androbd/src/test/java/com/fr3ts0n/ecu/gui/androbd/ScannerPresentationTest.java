@@ -42,4 +42,12 @@ public class ScannerPresentationTest {
  @Test public void historyIncludesExactSixtySecondBoundary(){
   assertEquals(2,ScannerPresentation.window(new double[]{1,60001},new double[]{2,3})[0].length);
  }
+ @Test public void vehicleEvidenceRequiresProtocolAndEcuResponse(){
+  assertFalse(ScannerPresentation.canSave("ONLINE","BLUETOOTH",true,false,false));
+  assertFalse(ScannerPresentation.canSave("ONLINE","BLUETOOTH",true,true,false));
+  assertFalse(ScannerPresentation.canSave("ONLINE","BLUETOOTH",true,false,true));
+  assertTrue(ScannerPresentation.canSave("ONLINE","BLUETOOTH",true,true,true));
+  assertFalse(ScannerPresentation.canSave("DEMO","DEMO",true,true,true));
+  assertFalse(ScannerPresentation.canSave("OFFLINE","BLUETOOTH",false,true,true));
+ }
 }

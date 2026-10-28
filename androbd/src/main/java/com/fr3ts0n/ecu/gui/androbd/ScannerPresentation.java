@@ -15,6 +15,9 @@ final class ScannerPresentation {
  static boolean canSave(String mode,String medium,boolean connected){
   return "ONLINE".equals(mode)&&!"DEMO".equals(medium)&&connected;
  }
+ static boolean canSave(String mode,String medium,boolean connected,boolean protocolVerified,boolean ecuResponding){
+  return canSave(mode,medium,connected)&&protocolVerified&&ecuResponding;
+ }
  static double[][] window(double[] x,double[] y){
   if(x==null||y==null)return new double[][]{new double[0],new double[0]};
   int count=Math.min(x.length,y.length);double newest=Double.NEGATIVE_INFINITY;

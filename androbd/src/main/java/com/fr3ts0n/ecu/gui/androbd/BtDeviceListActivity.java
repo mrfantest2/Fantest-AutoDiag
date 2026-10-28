@@ -6,6 +6,8 @@ package com.fr3ts0n.ecu.gui.androbd;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.os.ParcelUuid;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.content.BroadcastReceiver;
@@ -162,6 +164,10 @@ public class BtDeviceListActivity extends Activity {
             setStatus("Bluetooth permission is required. Grant access and reopen this picker.");
             return;
         }
+        if (!BluetoothProtocolPolicy.mayIdentify(safeName(device), safeAddress(device))) {
+            showMetadata(device);
+            return;
+        }
         if (device.getBondState() == BluetoothDevice.BOND_BONDED) {
             selectDevice(device);
             return;
@@ -183,6 +189,7 @@ public class BtDeviceListActivity extends Activity {
 
     protected void selectDevice(BluetoothDevice device) {
         if (device == null) return;
+        if (!BluetoothProtocolPolicy.mayIdentify(safeName(device), safeAddress(device))) { showMetadata(device); return; }
         pendingBondAddress = null;
         Intent result = new Intent().putExtra(EXTRA_DEVICE_ADDRESS, device.getAddress());
         setResult(RESULT_OK, result);
@@ -198,14 +205,32 @@ public class BtDeviceListActivity extends Activity {
         mBtDevices.notifyDataSetChanged();
     }
 
+    private void showMetadata(BluetoothDevice device) {
+        cancelDiscovery();
+        StringBuilder details = new StringBuilder(safeName(device)).append("\n").append(safeAddress(device));
+        try {
+            details.append("\n").append(device.getBondState() == BluetoothDevice.BOND_BONDED ? "Paired" : "Not paired");
+            details.append("\nProtocol unknown / unsupported\nDiagnostics unavailable\nLive telemetry unavailable\nRaw CAN capture unavailable\n\nCached services (metadata only):");
+            ParcelUuid[] uuids = device.getUuids();
+            if (uuids == null || uuids.length == 0) details.append("\nNo cached service UUIDs");
+            else for (ParcelUuid uuid : uuids) details.append("\n").append(uuid);
+        } catch (SecurityException e) { details.append("\nBluetooth permission required"); }
+        details.append("\n\nNo connection, pairing change, SDP request or diagnostic commands initiated.\nUse the official TopScan app for TopScan diagnostics.");
+        setStatus("Protocol unknown / unsupported. Metadata inspection only.");
+        new AlertDialog.Builder(this).setTitle("Bluetooth metadata").setMessage(details.toString())
+                .setPositiveButton("Close", null).show();
+    }
+
     protected String pickerTitle() { return "Bluetooth Classic adapters"; }
 
     protected String pickerHelpText() {
-        return "Select a paired ELM327/SPP adapter to connect. For a new device, select it and complete Android's system pairing flow. A Bluetooth name is only a hint; compatibility is verified after connecting.";
+        return "ELM327/STN candidates can be identified. Unknown devices expose cached metadata only. TOPDON diagnostics require the official TopScan app.";
     }
 
     protected String selectionLabel(BluetoothDevice device) {
-        return device.getBondState() == BluetoothDevice.BOND_BONDED ? "Paired · tap to connect" : "Tap to pair";
+        return !BluetoothProtocolPolicy.mayIdentify(safeName(device), safeAddress(device))
+                ? "Protocol unknown · tap for metadata"
+                : device.getBondState() == BluetoothDevice.BOND_BONDED ? "Paired · tap to identify" : "Tap to pair";
     }
 
     protected String emptyListText() { return "No Bluetooth devices found yet. Pair an adapter in Android settings or scan again."; }

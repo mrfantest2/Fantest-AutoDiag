@@ -73,6 +73,7 @@ public class BleCommService extends CommService implements TelegramWriter, Teleg
 
     BleCommService(Context context, Handler handler) {
         super(context, handler);
+        identityGate.resetForBluetoothTarget(null, null);
         elm.addTelegramWriter(this);
     }
 
@@ -100,6 +101,7 @@ public class BleCommService extends CommService implements TelegramWriter, Teleg
         BluetoothGatt current = gatt;
         BluetoothGattCharacteristic characteristic = txCharacteristic;
         if (current == null || characteristic == null || terminal || out == null) return;
+        if (!identityGate.allowsCommand(new String(out, java.nio.charset.StandardCharsets.US_ASCII).trim())) return;
         try {
             int writeType = BluetoothAdapterPolicy.gattWriteType(characteristic.getProperties());
             if (writeType < 0) { fail("BLE characteristic does not support writing"); return; }
@@ -164,7 +166,22 @@ public class BleCommService extends CommService implements TelegramWriter, Teleg
     public void connect(Object target, boolean secure) {
         stop();
         terminal = false;
-        identityGate.reset();
+        if (!(target instanceof BluetoothDevice)) {
+            connectionRejected("No Bluetooth device selected.");
+            return;
+        }
+        BluetoothDevice selected = (BluetoothDevice) target;
+        try {
+            identityGate.resetForBluetoothTarget(selected.getName(), selected.getAddress());
+            if (!BluetoothProtocolPolicy.mayIdentify(selected.getName(), selected.getAddress())) {
+                log.info("CP020 blocked unsupported BLE selection before GATT connection");
+                connectionRejected(BluetoothProtocolPolicy.UNAVAILABLE);
+                return;
+            }
+        } catch (SecurityException e) {
+            connectionRejected("Bluetooth permission required. Grant Nearby devices access.");
+            return;
+        }
         message.setLength(0);
         elm.addTelegramWriter(this);
         device = (BluetoothDevice) target;

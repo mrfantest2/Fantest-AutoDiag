@@ -62,4 +62,9 @@ public class BluetoothIdentityGateTest {
         gate.onResponse(">");
         assertEquals(BluetoothIdentityGate.Result.REJECTED, gate.onResponse("4100BE3FA813"));
     }
+ @Test public void unsupportedPromptCompletesWithRejection(){
+  BluetoothIdentityGate gate=new BluetoothIdentityGate();
+  assertEquals(BluetoothIdentityGate.Result.REJECTED,gate.onResponse("Generic UART>"));
+  assertFalse(gate.allowsCommand("0100"));
+ }
 }

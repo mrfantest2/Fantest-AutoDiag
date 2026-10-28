@@ -38,7 +38,7 @@ public final class BluetoothConnectionActivity extends Activity {
         classic=action(choice,"Choose Bluetooth Classic adapter",()->scanner("BLUETOOTH"),true);
         ble=action(choice,"Find Bluetooth LE adapter",()->scanner("BLE"),false);
         LinearLayout evidence=card(page);text(evidence,"CONNECTION EVIDENCE",13,CYAN);
-        text(evidence,"Opening this page does not scan or connect. Choosing an adapter starts scanner identification and standard OBD reads. Live readings require a powered adapter and compatible vehicle. No live Bluetooth vehicle session has been verified yet.",16,MUTED);
+        text(evidence,"Opening this page does not scan or connect. Selecting a supported candidate starts ELM/STN identity verification before read-only OBD requests. Unknown devices expose cached metadata only. Live readings require a powered adapter and compatible vehicle. AutoDiag vehicle compatibility requires separate verification; TOPDON diagnostics use the official TopScan app.",16,MUTED);
         text(evidence,"USB diagnostics remain available in Connection. Manufacturer coding and flashing are not implemented.",16,MUTED);
     }
     private boolean granted(){

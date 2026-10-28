@@ -67,6 +67,13 @@ public abstract class CommService
 	Context mContext;
 	private Handler mHandler = null;
 	STATE mState;
+    private volatile boolean adapterVerified;
+    private Runnable identityDeadline;
+    boolean hasVerifiedAdapter() { return adapterVerified; }
+    private void cancelIdentityDeadline() {
+        if (identityDeadline != null && mHandler != null) mHandler.removeCallbacks(identityDeadline);
+        identityDeadline = null;
+    }
 
 	/**
 	 * Constructor. Prepares a new Communication session.
@@ -110,6 +117,10 @@ public abstract class CommService
 	{
 		log.log(Level.FINE, "setState() " + mState + " -> " + state);
 		mState = state;
+        if (state != STATE.CONNECTED && state != STATE.CONNECTING) {
+            adapterVerified = false;
+            cancelIdentityDeadline();
+        }
 
 		// Give the new state to the Handler so the UI Activity can update
 		mHandler.obtainMessage(MainActivity.MESSAGE_STATE_CHANGE, state).sendToTarget();
@@ -188,6 +199,8 @@ public abstract class CommService
 	 */
 	void adapterIdentityVerified(String identity)
 	{
+        adapterVerified = true;
+        cancelIdentityDeadline();
 		Message msg = mHandler.obtainMessage(MainActivity.MESSAGE_ADAPTER_IDENTITY);
 		msg.obj = identity;
 		mHandler.sendMessage(msg);
@@ -206,6 +219,13 @@ public abstract class CommService
 
 	void connectionEstablished(String deviceName)
 	{
+        adapterVerified = false;
+        cancelIdentityDeadline();
+        identityDeadline = () -> {
+            if (!adapterVerified && getState() == STATE.CONNECTED)
+                connectionRejected("Adapter identity timed out. No verified diagnostic session. Check adapter support and reconnect.");
+        };
+        mHandler.postDelayed(identityDeadline, BluetoothAdapterPolicy.CONNECT_TIMEOUT_MS);
 		// Send the name of the connectionEstablished device back to the UI Activity
 		Message msg = mHandler.obtainMessage(MainActivity.MESSAGE_DEVICE_NAME);
 		Bundle bundle = new Bundle();

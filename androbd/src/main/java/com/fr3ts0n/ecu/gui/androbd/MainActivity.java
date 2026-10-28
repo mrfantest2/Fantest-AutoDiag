@@ -291,7 +291,7 @@ public class MainActivity extends PluginManager
     int scannerService(){return obdService;}
     ObdItemAdapter scannerPidAdapter(){return mPidAdapter;}
     String scannerStatus(){return scannerMessage;}
-    boolean scannerCanSave(){return ScannerPresentation.canSave(mode.name(),CommService.medium.name(),mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTED);}
+    boolean scannerCanSave(){return ScannerPresentation.canSave(mode.name(),CommService.medium.name(),mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTED,mCommService!=null&&mCommService.hasVerifiedAdapter(),CommService.elm.getStatus()==ElmProt.STAT.CONNECTED);}
     String scannerSource(){
         boolean connected=mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTED;
         String result=ScannerPresentation.source(mode.name(),CommService.medium.name(),connected);
@@ -313,8 +313,8 @@ public class MainActivity extends PluginManager
         if("garage".equals(action)){openGarage(null);return;}
         if("save".equals(action)){
             boolean connected=mCommService!=null&&mCommService.getState()==CommService.STATE.CONNECTED;
-            if(!ScannerPresentation.canSave(mode.name(),CommService.medium.name(),connected)){
-                Toast.makeText(this,"Only connected, non-simulated vehicle sessions can be saved here.",Toast.LENGTH_LONG).show();return;
+            if(!scannerCanSave()){
+                Toast.makeText(this,"Saving vehicle evidence requires a verified adapter identity and a responding ECU.",Toast.LENGTH_LONG).show();return;
             }
             fileHelper.saveDataThreaded();return;
         }
@@ -437,7 +437,7 @@ public class MainActivity extends PluginManager
                         // save the connected device's name
                         mConnectedDeviceName = msg.getData().getString(DEVICE_NAME);
                         Toast.makeText(getApplicationContext(),
-                                getString(R.string.connected_to) + mConnectedDeviceName,
+                                "Transport connected: " + mConnectedDeviceName,
                                 Toast.LENGTH_SHORT).show();
                         break;
 
@@ -2663,7 +2663,7 @@ public class MainActivity extends PluginManager
 
         setMenuItemEnable(R.id.obd_services, true);
         // display connection status
-        setStatus(getString(R.string.title_connected_to, mConnectedDeviceName));
+        setStatus("Transport connected to " + mConnectedDeviceName + " · verifying adapter protocol; diagnostics unavailable until verified");
         // send RESET to Elm adapter
         CommService.elm.reset();
         String requested=pendingWorkspacePage;

@@ -32,7 +32,6 @@ import com.fr3ts0n.prot.StreamHandler;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.lang.reflect.Method;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
@@ -71,6 +70,7 @@ public class BtCommService extends CommService
 		if (mAdapter != null)
 			mAdapter.cancelDiscovery();
 		
+		identityGate.resetForBluetoothTarget(null, null);
 		// set up protocol handlers
 		elm.addTelegramWriter(guardedWriter);
 		ser.setMessageHandler(buffer -> {
@@ -120,6 +120,23 @@ public class BtCommService extends CommService
 	@Override
 	public synchronized void connect(Object device, boolean secure)
 	{
+        stop();
+        if (!(device instanceof BluetoothDevice)) {
+            connectionRejected("No Bluetooth device selected.");
+            return;
+        }
+        BluetoothDevice target = (BluetoothDevice) device;
+        try {
+            identityGate.resetForBluetoothTarget(target.getName(), target.getAddress());
+            if (!BluetoothProtocolPolicy.mayIdentify(target.getName(), target.getAddress())) {
+                log.info("CP020 blocked unsupported Bluetooth selection before socket creation");
+                connectionRejected(BluetoothProtocolPolicy.UNAVAILABLE);
+                return;
+            }
+        } catch (SecurityException e) {
+            connectionRejected("Bluetooth permission required. Grant Nearby devices access.");
+            return;
+        }
 		log.log(Level.FINE, "connect to: " + device);
 
 		// Cancel any thread attempting to make a connection
@@ -314,12 +331,6 @@ public class BtCommService extends CommService
 					: mmDevice.createInsecureRfcommSocketToServiceRecord(spp);
 		}
 
-		private BluetoothSocket createFallbackSocket() throws Exception
-		{
-			Method method = mmDevice.getClass().getMethod("createRfcommSocket", Integer.TYPE);
-			return (BluetoothSocket) method.invoke(mmDevice, 1);
-		}
-
 		private void connectWithTimeout() throws IOException
 		{
 			if (mmSocket == null) throw new IOException("Bluetooth socket could not be created");
@@ -353,8 +364,8 @@ public class BtCommService extends CommService
 					if (cancelled) return;
 					try {
 						try { if (mmSocket != null) mmSocket.close(); } catch (IOException ignored) { }
-						mmSocket = retry == 1 ? createFallbackSocket() : createPreferredSocket();
-						logSocketUuids(mmSocket, retry == 1 ? "Fallback socket" : "Retry socket");
+						mmSocket = createPreferredSocket();
+						logSocketUuids(mmSocket, "Retry SPP socket");
 					} catch (Exception e) {
 						log.log(Level.FINE, "Bluetooth retry socket setup failed", e);
 						continue;
