@@ -97,6 +97,11 @@ public class BtDeviceListActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(14), dp(20), dp(10));
         setContentView(root);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{
+            androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            v.setPadding(dp(20)+bars.left,dp(14)+bars.top,dp(20)+bars.right,dp(10)+bars.bottom);
+            return insets;
+        });
 
         TextView title = new TextView(this);
         title.setText(pickerTitle());
@@ -168,10 +173,12 @@ public class BtDeviceListActivity extends Activity {
             showMetadata(device);
             return;
         }
-        if (device.getBondState() == BluetoothDevice.BOND_BONDED) {
-            selectDevice(device);
-            return;
-        }
+        try {
+            if (device.getBondState() == BluetoothDevice.BOND_BONDED) {
+                selectDevice(device);
+                return;
+            }
+        } catch (SecurityException e) { setStatus("Bluetooth permission changed. Grant Nearby devices access."); return; }
         pendingBondAddress = device.getAddress();
         cancelDiscovery();
         setStatus("Pairing requested. Confirm in Android's system dialog; the scanner will connect only after pairing completes.");
@@ -228,9 +235,11 @@ public class BtDeviceListActivity extends Activity {
     }
 
     protected String selectionLabel(BluetoothDevice device) {
+        try {
         return !BluetoothProtocolPolicy.mayIdentify(safeName(device), safeAddress(device))
                 ? "Protocol unknown · tap for metadata"
                 : device.getBondState() == BluetoothDevice.BOND_BONDED ? "Paired · tap to identify" : "Tap to pair";
+        } catch (SecurityException e) { return "Bluetooth permission required"; }
     }
 
     protected String emptyListText() { return "No Bluetooth devices found yet. Pair an adapter in Android settings or scan again."; }

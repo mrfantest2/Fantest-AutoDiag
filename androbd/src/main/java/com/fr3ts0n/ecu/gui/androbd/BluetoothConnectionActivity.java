@@ -20,13 +20,13 @@ public final class BluetoothConnectionActivity extends Activity {
     private final Runnable refresh=new Runnable(){public void run(){update();handler.postDelayed(this,1000);}};
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
-        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(BG);setContentView(root);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(android.widget.LinearLayout.VERTICAL);root.setBackgroundColor(BG);setContentView(root);
         if(Build.VERSION.SDK_INT>=35) androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{
             androidx.core.graphics.Insets b=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
             v.setPadding(b.left,b.top,b.right,b.bottom);return insets;
         });
         else {getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);}
-        ScrollView scroll=new ScrollView(this);root.addView(scroll);LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setPadding(dp(20),dp(16),dp(20),dp(24));scroll.addView(page);
+        ScrollView scroll=new ScrollView(this);root.addView(scroll);LinearLayout page=new LinearLayout(this);page.setOrientation(android.widget.LinearLayout.VERTICAL);page.setPadding(dp(20),dp(16),dp(20),dp(24));scroll.addView(page);
         action(page,"Back to workspace",this::finish,false);
         text(page,"Bluetooth OBD",28,INK);
         text(page,"Select an ELM327 / STN-style adapter",16,MUTED);
@@ -74,7 +74,7 @@ public final class BluetoothConnectionActivity extends Activity {
         startActivity(new Intent(this,MainActivity.class).putExtra(BluetoothLaunch.EXTRA_MEDIUM,medium));
     }
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
-    private LinearLayout card(LinearLayout parent){LinearLayout c=new LinearLayout(this);c.setOrientation(1);c.setPadding(dp(16),dp(14),dp(16),dp(14));GradientDrawable b=new GradientDrawable();b.setColor(PANEL);b.setCornerRadius(dp(14));b.setStroke(dp(1),0xff2a4055);c.setBackground(b);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(12),0,0);parent.addView(c,p);return c;}
+    private LinearLayout card(LinearLayout parent){LinearLayout c=new LinearLayout(this);c.setOrientation(android.widget.LinearLayout.VERTICAL);c.setPadding(dp(16),dp(14),dp(16),dp(14));GradientDrawable b=new GradientDrawable();b.setColor(PANEL);b.setCornerRadius(dp(14));b.setStroke(dp(1),0xff2a4055);c.setBackground(b);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(12),0,0);parent.addView(c,p);return c;}
     private TextView text(LinearLayout parent,String value,int size,int color){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,dp(4),0,dp(10));if(color==CYAN)t.setTypeface(null,Typeface.BOLD);parent.addView(t);return t;}
     private Button action(LinearLayout parent,String title,Runnable run,boolean primary){Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setTextColor(primary?BG:INK);b.setMinHeight(dp(48));b.setPadding(dp(12),dp(8),dp(12),dp(8));GradientDrawable bg=new GradientDrawable();bg.setColor(primary?CYAN:0xff203448);bg.setCornerRadius(dp(14));b.setBackground(bg);b.setOnClickListener(v->run.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(6),0,dp(6));parent.addView(b,p);return b;}
 }

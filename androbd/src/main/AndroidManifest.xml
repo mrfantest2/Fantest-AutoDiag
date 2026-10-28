@@ -58,6 +58,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data
                     android:mimeType="application/octet-stream"
+                    android:host="*"
                     android:pathPattern=".*\\.obd"
                     android:scheme="content" />
             </intent-filter>
@@ -72,11 +73,13 @@
             android:label="@string/select_device" />
         <activity
             android:name=".BtDeviceListActivity"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:label="@string/select_device"
             android:exported="true"/>
         <activity
             android:name=".BleDeviceListActivity"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:label="@string/select_ble_device"
             android:exported="true"

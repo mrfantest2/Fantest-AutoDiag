@@ -91,7 +91,7 @@ public class BleCommService extends CommService implements TelegramWriter, Teleg
         pendingDescriptor = null;
         if (old != null) {
             try { old.disconnect(); } catch (SecurityException ignored) { }
-            try { old.close(); } catch (RuntimeException ignored) { }
+            try { old.close(); } catch (SecurityException ignored) { } catch (RuntimeException ignored) { }
         }
         setState(STATE.OFFLINE);
     }
@@ -219,7 +219,7 @@ public class BleCommService extends CommService implements TelegramWriter, Teleg
         gatt = null;
         if (old != null) {
             try { old.disconnect(); } catch (SecurityException ignored) { }
-            try { old.close(); } catch (RuntimeException ignored) { }
+            try { old.close(); } catch (SecurityException ignored) { } catch (RuntimeException ignored) { }
         }
         connectionRejected(reason);
     }
@@ -230,7 +230,7 @@ public class BleCommService extends CommService implements TelegramWriter, Teleg
         if (timeout != null) main.removeCallbacks(timeout);
         timeout = null;
         log.warning(reason);
-        callbackGatt.close();
+        try { callbackGatt.close(); } catch (SecurityException ignored) { }
         gatt = null;
         connectionRejected(reason);
     }
@@ -311,7 +311,7 @@ public class BleCommService extends CommService implements TelegramWriter, Teleg
                 boolean started;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     started = callbackGatt.writeDescriptor(descriptor, subscription)
-                            == BluetoothGatt.GATT_SUCCESS;
+                            == android.bluetooth.BluetoothStatusCodes.SUCCESS;
                 } else {
                     descriptor.setValue(subscription);
                     started = callbackGatt.writeDescriptor(descriptor);

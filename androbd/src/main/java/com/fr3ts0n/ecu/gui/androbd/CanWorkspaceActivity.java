@@ -15,8 +15,8 @@ public final class CanWorkspaceActivity extends Activity {
  @Override protected void onPause(){if(tab==1&&baseline!=null&&activeDraftKey!=null)selection();super.onPause();}
  @Override protected void onDestroy(){worker.shutdown();super.onDestroy();}
  private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
- private LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
- private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+ private LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(android.widget.LinearLayout.VERTICAL);return l;}
+ private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(android.widget.LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
  private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,dp(5),0,dp(7));if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
  private GradientDrawable panel(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(12));d.setStroke(dp(1),0xff2b4051);return d;}
  private Button button(String s,Runnable run,boolean primary){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextSize(12);b.setTextColor(primary?BG:INK);b.setMinHeight(dp(48));b.setPadding(dp(8),dp(9),dp(8),dp(9));b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x4420d4f0),panel(primary?CYAN:0xff203646),null));b.setOnClickListener(v->run.run());return b;}

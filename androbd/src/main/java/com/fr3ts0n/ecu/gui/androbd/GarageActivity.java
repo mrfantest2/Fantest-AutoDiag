@@ -85,6 +85,8 @@ public final class GarageActivity extends Activity {
         state.putString("chartMetric",chartMetric);
         super.onSaveInstanceState(state);
     }
+    // API 33+ uses tabBackCallback; retain the legacy entry for Android 8..12.
+    @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() {
         if(selected!=0){selected=0;render();} else super.onBackPressed();
     }
@@ -458,7 +460,7 @@ public final class GarageActivity extends Activity {
                 +(model.trim().isEmpty()?"":" "+model));
         }
     }
-     void vehicle(){LinearLayout f=new LinearLayout(this);f.setOrientation(1);f.setPadding(dp(20),0,dp(20),0);
+     void vehicle(){LinearLayout f=new LinearLayout(this);f.setOrientation(android.widget.LinearLayout.VERTICAL);f.setPadding(dp(20),0,dp(20),0);
   AutoCompleteTextView make=new AutoCompleteTextView(this);make.setHint("Brand");make.setText(prefs.getString("make","Generic OBD-II"));make.setThreshold(0);make.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,brands));make.setOnClickListener(v->make.showDropDown());make.setTextColor(INK);make.setHintTextColor(MUTED);f.addView(make);
   AutoCompleteTextView model=new AutoCompleteTextView(this);model.setHint("Model / engine / variant");model.setText(prefs.getString("model",""));model.setTextColor(INK);model.setHintTextColor(MUTED);f.addView(model);
       model.setThreshold(0);

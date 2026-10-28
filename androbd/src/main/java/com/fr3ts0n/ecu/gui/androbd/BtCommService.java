@@ -67,8 +67,9 @@ public class BtCommService extends CommService
 		// Always cancel discovery because it will slow down a connection
 		// Member fields
 		BluetoothAdapter mAdapter = BluetoothAdapter.getDefaultAdapter();
-		if (mAdapter != null)
-			mAdapter.cancelDiscovery();
+		if (mAdapter != null) {
+            try { mAdapter.cancelDiscovery(); } catch (SecurityException e) { log.warning("Bluetooth permission required"); }
+        }
 		
 		identityGate.resetForBluetoothTarget(null, null);
 		// set up protocol handlers
@@ -206,7 +207,10 @@ public class BtCommService extends CommService
 		mBtWorkerThread.start();
 
         // we are connected -> signal connection established
-        connectionEstablished(device.getName());
+        String name = "Bluetooth adapter";
+        try { if (device.getName() != null) name = device.getName(); }
+        catch (SecurityException ignored) { }
+        connectionEstablished(name);
     }
 
 	/**
@@ -296,6 +300,7 @@ public class BtCommService extends CommService
 		 */
 		private void logSocketUuids(BluetoothSocket socket, String msg)
 		{
+            try {
 			if(log.isLoggable(Level.INFO))
 			{
 				StringBuilder message = new StringBuilder(msg);
@@ -322,6 +327,7 @@ public class BtCommService extends CommService
 				}
 				log.log(Level.INFO, message.toString());
 			}
+            } catch (SecurityException e) { log.warning("Cached Bluetooth services unavailable: permission required"); }
 		}
 		
 		private BluetoothSocket createPreferredSocket() throws IOException

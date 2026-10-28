@@ -128,9 +128,12 @@ public final class UsbDiagnosticsActivity extends Activity {
     }
     private void requestStop(){startService(new Intent(this,BridgeService.class).putExtra("action","stop"));}
     private void exit(){requestStop();finish();}
+    private android.window.OnBackInvokedCallback backCallback;
+    @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed(){exit();}
-    @Override protected void onResume(){super.onResume();resumed=true;handler.post(poll);}
-    @Override protected void onPause(){resumed=false;handler.removeCallbacks(poll);super.onPause();}
+
+    @Override protected void onResume(){super.onResume();resumed=true;handler.post(poll);if(Build.VERSION.SDK_INT>=33){backCallback=this::exit;getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,backCallback);}}
+    @Override protected void onPause(){resumed=false;handler.removeCallbacks(poll);if(Build.VERSION.SDK_INT>=33&&backCallback!=null){getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);backCallback=null;}super.onPause();}
     @Override protected void onDestroy(){if(receiver!=null)unregisterReceiver(receiver);super.onDestroy();}
     private void exportReport(){
         if(Build.VERSION.SDK_INT<29){Toast.makeText(this,"Export requires Android 10 or newer",Toast.LENGTH_LONG).show();return;}
@@ -156,8 +159,8 @@ public final class UsbDiagnosticsActivity extends Activity {
         }
     }
     private int dp(int value){return(int)(value*getResources().getDisplayMetrics().density+.5f);}
-    private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
-    private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);return l;}
+    private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(android.widget.LinearLayout.VERTICAL);return l;}
+    private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(android.widget.LinearLayout.HORIZONTAL);return l;}
     private LinearLayout.LayoutParams spaced(){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(6),0,dp(6));return p;}
     private void pair(LinearLayout row,Button a,Button b){
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(0,0,dp(6),0);row.addView(a,p);
