@@ -4,7 +4,6 @@ import java.io.IOException;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-/** Synthetic protocol only; no TOPDON wire protocol or vehicle is exercised. */
 public class TopdonSessionSafetyTest {
  private static final TopdonAdapterDriver.Protocol IDENTITY = new TopdonAdapterDriver.Protocol() {
   public boolean documented(){return true;}
@@ -15,11 +14,13 @@ public class TopdonSessionSafetyTest {
   int connects, exchanges, closes;
   boolean failConnect, failExchange;
   byte[] response=new byte[]{1};
-  public void connect() throws IOException {connects++;if(failConnect)throw new IOException("fixture connect");}
+  boolean connected;
+  public void connect() throws IOException {connects++;if(failConnect)throw new IOException("fixture connect");connected=true;}
   public byte[] exchange(byte[] r,long timeout) throws IOException {
    exchanges++;if(failExchange)throw new IOException("fixture disconnect");return response;
   }
-  public void disconnect(){closes++;}
+  public void disconnect(){closes++;connected=false;}
+  public boolean isConnected(){return connected;}
  }
  @Test public void failedConnectReleasesPartialTransport() throws Exception {
   Link link=new Link();link.failConnect=true;
@@ -57,7 +58,7 @@ public class TopdonSessionSafetyTest {
  }
  @Test public void protocolReplacementCannotRetainUnsupportedState() {
   TopdonAdapterDriver d=new TopdonAdapterDriver();d.transportConnected();d.registerDocumentedProtocol(IDENTITY);
-  assertEquals(TopdonAdapterDriver.Capability.PROTOCOL_DOCUMENTED,d.capability());
+  assertEquals(TopdonAdapterDriver.Capability.PROTOCOL_SUPPORTED,d.capability());
   assertEquals(TopdonAdapterDriver.Failure.NONE,d.failure());assertFalse(d.diagnosticReady());
  }
 }

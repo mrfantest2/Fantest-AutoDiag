@@ -42,11 +42,12 @@ public class TopdonAdapterDriverTest {
   },new FakeTransport()).readOnly(new byte[]{1},100);
  }
  private static final class FakeTransport implements TopdonAdapterDriver.Transport{
-  int exchanges;boolean closed;
-  public void connect(){}
+  int exchanges;boolean closed;boolean connected;
+  public void connect(){connected=true;}
   public byte[] exchange(byte[] request,long timeoutMs){
    exchanges++;assertEquals(42,request[0]);return new byte[]{43,request[1]};
   }
-  public void disconnect(){closed=true;}
+  public void disconnect(){closed=true;connected=false;}
+  public boolean isConnected(){return connected;}
  }
 }
