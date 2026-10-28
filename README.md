@@ -1,8 +1,10 @@
 ## Current QA status: CP020
 
-QA version 0.9.7-cp020-safe-diagnostics / code 20 is installed on S25. TOPDON remains protocol-unknown with diagnostics, telemetry and raw CAN unavailable; use the official TopScan app for that adapter. Supported ELM/STN read-only paths and offline CAN analysis are covered within the evidence described in [CP020 acceptance](docs/CP020_SAFE_DIAGNOSTICS_ACCEPTANCE.md).
+QA version 0.9.7-cp020-safe-diagnostics / code20 is installed on both S25 and Steam Deck with data-preserving updates. Steam Deck is the primary development/QA device; S25 receives update installations.
 
-213 fresh JVM tests and 13 selected S25 tests passed. The native import-picker test is still failed/unverified, Steam Deck is offline, and release lint has 169 translation errors plus 140 warnings. PR #1 remains draft; production HOLD. Historical results below do not supersede this report.
+TOPDON remains protocol-unknown with diagnostics, telemetry and raw CAN unavailable. Use the official TopScan app for that adapter. ELM/STN read-only paths and offline CAN analysis are covered within [CP020 acceptance](docs/CP020_SAFE_DIAGNOSTICS_ACCEPTANCE.md).
+
+213 fresh JVM tests and 13 selected tests on each device passed. Deck tests include the native CSV import picker and native CSV/JSON export. The separate S25 native import-picker test remains failed/unverified. Release lint still has 169 translation errors and 140 warnings. PR #1 remains draft; production HOLD. Historical results below do not supersede this report.
 
 # Fantest AutoDiag
 

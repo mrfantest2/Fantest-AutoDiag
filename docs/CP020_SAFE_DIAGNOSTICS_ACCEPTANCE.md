@@ -2,6 +2,8 @@
 
 Date: 2026-10-28, Asia/Dubai. Production HOLD. PR #1 remains draft.
 
+Current device workflow: Steam Deck is primary for development acceptance. S25 receives compatible update installations; active QA has moved to the Deck.
+
 ## Source and baseline reconciliation
 
 Application/test source commit: `0d85f787c9203354ad94276cc8c67a58e5ae8cf0`.
@@ -113,11 +115,45 @@ Extended performance/battery/soak and full manual coverage of every Android scre
 
 ## Steam Deck acceptance
 
-Initially reachable from MASTER-PC, model Jupiter/API33, installed code19 and matching signing identity.
-During the build, ADB went offline. A targeted reconnect failed and Tailscale reported SDA offline, last seen 2026-10-28 09:50:00 Asia/Dubai.
-Later checks still reported offline. No global ADB server restart or Bluetooth reset was performed.
-CP020 deployment and physical tablet UI acceptance: **BLOCKED**.
-The prior Bluetooth Repair app/helper and prior Bluetooth acceptance remain historical evidence only.
+The initial offline result was superseded by the 2026-10-28 follow-up.
+MASTER-PC confirmed SDA online in Tailscale and Jupiter through ADB.
+Port 45555 repeatedly dropped; the confirmed 5555 endpoint was used after targeted reconnect.
+No global ADB server reset, pairing change, account modification or system reboot was performed.
+
+The freshly pulled code19 APK matched the expected signing certificate.
+The existing checksummed code20 QA APK was installed with install -r; Android returned Success.
+Version 0.9.7-cp020-safe-diagnostics/code20 was read back with the original first-install timestamp, 2026-10-23 20:33:31.
+Installed update timestamp: 2026-10-28 10:25:13 Asia/Dubai.
+The installed base.apk SHA-256 was computed on the Deck and exactly matched:
+A451D336597717C894978FDDE522209D669BFC9A19CB1B578CB8C4E2B34755D2.
+
+**13 Deck Android tests PASS across two completed runs, 0 failures/skips:**
+- Eight safety/metadata/identity-timeout/transport tests: OK (8 tests), 1.877 seconds.
+- Five native offline/scanner/photo tests: OK (5 tests), 24.731 seconds.
+
+The Deck offline test used the default native import picker, without fixture_provider=direct.
+Native CSV selection/import, persistent history/recreation, labels, 100 Hz statistics, Signal Finder comparison,
+native Create Document CSV/JSON export and output readback all passed.
+These synthetic recordings retain explicit offline/unverified provenance.
+The earlier S25 import-picker failure remains separate; it is not fixed by Deck acceptance.
+
+Wi-Fi logs showed underlying network reconnection around an ADB interruption.
+CPU/load and power checks did not show the device suspended; Tailscale's process remained present.
+This establishes a transport interruption during that run, not a proven root cause for every disconnect.
+The five-test run was therefore launched locally on the Deck with a finite background runner, preserving output and exit status through host disconnects.
+The runner has a PID check to avoid launching a duplicate of its own active job and exits after completion.
+Source: scripts/qa/cp020-deck-ui.sh. Android sh -n passed, and the actual run wrote exit status 0.
+No permanent daemon, network service or new Android application was added.
+
+1280x800 landscape screenshots of Bluetooth metadata, offline frequency and Signal Finder were visually reviewed.
+Header/actions, data rows, dialogs and comparison results were visible and legible.
+Current Bluetooth Repair status was read without triggering repair:
+radio ON, desiredOn=true, controller hci0, power on, automatic=true, busy=false.
+GarageActivity was reopened for continued Deck work.
+
+Evidence: C:\Projects\CP020-deliverables\deck.
+S25 remains installed on code20; no further S25 UI testing was performed during this device switch.
+Tablet portrait coverage, complete manual screen coverage, extended sleep/resume/battery/performance and physical ELM/STN vehicle acceptance remain NOT VERIFIED.
 
 ## Acceptance matrix
 
@@ -139,7 +175,7 @@ The prior Bluetooth Repair app/helper and prior Bluetooth acceptance remain hist
 | JVM tests | PASS: 213 fresh, 0 failures/errors/skips |
 | QA APK | PASS: built, signature verified, checksummed |
 | S25 deployment | PASS: compatible in-place code20 update |
-| Steam Deck deployment/UI | BLOCKED: Tailscale/ADB offline |
+| Steam Deck deployment/UI | PASS: code20 in-place update, 13 tests, landscape screenshot review |
 | Release lint | FAIL: 169 translation errors and 140 warnings |
 | PR #1 | Draft; CP020 scope/evidence update |
 | Production | HOLD |
@@ -147,7 +183,7 @@ The prior Bluetooth Repair app/helper and prior Bluetooth acceptance remain hist
 ## Remaining evidence needed
 
 1. Native S25 import-picker acceptance using a visible user-selected CSV fixture; current default picker test remains failed.
-2. Deck online through MASTER-PC Tailscale/ADB, followed by certificate-checked in-place installation and tablet UI acceptance.
+2. Extend Deck acceptance to portrait/manual all-screen coverage and sustained sleep/resume/performance. Code20 deployment and 13-test landscape acceptance are now PASS.
 3. Physical compatible ELM/STN hardware and vehicle evidence for identity, read-only requests, timeouts/reconnection and live telemetry. Existing TOPDON is not used as an ELM substitute.
 4. Resolve the 169 translation lint errors and review 140 warnings before release validation can pass.
 5. Extended lifecycle/performance/battery testing and all-screen manual UI acceptance.
