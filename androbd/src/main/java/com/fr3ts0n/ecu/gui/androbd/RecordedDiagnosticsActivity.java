@@ -69,13 +69,6 @@ public final class RecordedDiagnosticsActivity extends Activity {
  private List<RecordedSessionRepository.Session> sessions=new ArrayList<>();
  private File pendingExportFile;private boolean busy;
 
- /** One recorded parameter: identity from the export plus event-ordered sample indexes. */
- private static final class Parameter{
-  String ecu,measurement,unit;
-  final List<Integer> events=new ArrayList<>();
-  boolean numericAll;double lowN,highN;String range;
- }
-
  @Override public void onCreate(Bundle state){
   super.onCreate(state);prefs=getSharedPreferences("recorded_workspace",0);
   if(state!=null&&state.getString("pendingExport","").matches("recorded-export-[a-f0-9-]+\\.tmp")){File f=new File(getCacheDir(),state.getString("pendingExport"));if(f.isFile())pendingExportFile=f;}
@@ -111,14 +104,19 @@ public final class RecordedDiagnosticsActivity extends Activity {
    Integer at=indexes.get(identity);
    if(at==null){Parameter parameter=new Parameter();parameter.ecu=s.ecu;parameter.measurement=s.measurement;parameter.unit=s.unit;indexes.put(identity,parameters.size());parameters.add(parameter);at=parameters.size()-1;}
    Parameter parameter=parameters.get(at);
-   boolean okay=true;double lowN=Double.POSITIVE_INFINITY,highN=Double.NEGATIVE_INFINITY;
-   for(int eventIndex:parameter.events){Double value=RecordedParams.numeric(samples.get(eventIndex).value);if(value==null)okay=false;else{lowN=Math.min(lowN,value);highN=Math.max(highN,value);}}
-   Double value=RecordedParams.numeric(s.value);if(value==null)okay=false;else{lowN=Math.min(lowN,value);highN=Math.max(highN,value);}
+   Double value=RecordedParams.numeric(s.value);
+   if(value==null)parameter.valuesAreMixedStrings=true;
+   else{parameter.lowN=Math.min(parameter.lowN,value);parameter.highN=Math.max(parameter.highN,value);}
    parameter.events.add(i);
-   parameter.numericAll=okay&&parameter.events.size()>1;
-   if(parameter.numericAll){parameter.lowN=lowN;parameter.highN=highN;parameter.range=lowN<highN?"recorded values span "+lowN+" .. "+highN+" numerically (not a rate or trend; units unverified)":"recorded value "+lowN+" (repeats; units unverified)";}
+   parameter.numericAll=!parameter.valuesAreMixedStrings&&parameter.events.size()>1;
+   if(parameter.numericAll)parameter.range=parameter.lowN<parameter.highN?"recorded values span "+parameter.lowN+" .. "+parameter.highN+" numerically (not a rate or trend; units unverified)":"recorded value "+parameter.lowN+" (repeats; units unverified)";
    else{parameter.lowN=0;parameter.highN=0;parameter.range="not compared: mixed, missing or single displayed value";}
   }
+ }
+ private static final class Parameter{
+  String ecu,measurement,unit;
+  final List<Integer> events=new ArrayList<>();
+  boolean valuesAreMixedStrings,numericAll;double lowN=Double.POSITIVE_INFINITY,highN=Double.NEGATIVE_INFINITY;String range="";
  }
 
  private void render(){

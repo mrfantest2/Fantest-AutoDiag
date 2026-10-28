@@ -64,7 +64,7 @@ Converter: `python -m unittest discover -s tools/topscan_playback` — **10 test
 - Version: `0.9.8-cp021-recording-handoff`, code `21`, minSdk 26, target/compile SDK 36
 - QA debug signing, v2 verification PASS; signing certificate SHA-256 unchanged:
   `a3c5765d65e8a763a0c165c78e7a9bfad17f389275680fab086b02d3999434ca` (compatible in-place update from code 20)
-- APK SHA-256: `AB98904CBF5AE7880DD9509AD1565BB51DB3C390ADA6F241A6B0DD4C88FD4706`
+- APK SHA-256: `EA0177299F62574760CEE1E40A9A4DE3248E4E32A92BC8328FFFC34606E33045`
 - Instrumentation APK SHA-256: `12FC8C1DA28EACE9D47AA19D39E56D1E845C05391D156C0BD301F240EF678798`
 - Staged: `C:\Projects\CP020-deliverables\Fantest-AutoDiag-0.9.8-cp021-qa.apk` (+ `-androidTest`)
 
