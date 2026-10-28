@@ -1,3 +1,9 @@
+## Current QA status: CP020
+
+QA version 0.9.7-cp020-safe-diagnostics / code 20 is installed on S25. TOPDON remains protocol-unknown with diagnostics, telemetry and raw CAN unavailable; use the official TopScan app for that adapter. Supported ELM/STN read-only paths and offline CAN analysis are covered within the evidence described in [CP020 acceptance](docs/CP020_SAFE_DIAGNOSTICS_ACCEPTANCE.md).
+
+213 fresh JVM tests and 13 selected S25 tests passed. The native import-picker test is still failed/unverified, Steam Deck is offline, and release lint has 169 translation errors plus 140 warnings. PR #1 remains draft; production HOLD. Historical results below do not supersede this report.
+
 # Fantest AutoDiag
 
 Android read-only diagnostic workspace derived from AndrOBD V2.7.10. Package `win.fantest.autodiag`; engineering preview **0.6.0-cp006-bluetooth**, versionCode 7.
