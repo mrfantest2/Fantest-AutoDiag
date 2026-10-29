@@ -85,18 +85,18 @@ final class WorkspaceGraphics {
             if(right<=left||bottom<=top)return;
             p.setShader(null);p.setStrokeWidth(density);p.setTextSize(10*density);p.setTypeface(Typeface.DEFAULT);
             for(int i=0;i<=4;i++){float y=top+(bottom-top)*i/4;
-                p.setColor(0xff263849);c.drawLine(left,y,right,y,p);
-                p.setColor(0xff8fa4b7);String value=metric.equals("RPM")?String.valueOf(4000-i*1000):metric.equals("Speed")?String.valueOf(120-i*30):String.valueOf(120-i*30);
+                p.setColor(Appearance.color(getContext(),0xff263849));c.drawLine(left,y,right,y,p);
+                p.setColor(Appearance.color(getContext(),0xff8fa4b7));String value=metric.equals("RPM")?String.valueOf(4000-i*1000):metric.equals("Speed")?String.valueOf(120-i*30):String.valueOf(120-i*30);
                 c.drawText(value,2*density,y+4*density,p);
             }
-            for(int i=0;i<=6;i++){float x=left+(right-left)*i/6;p.setColor(0xff213243);c.drawLine(x,top,x,bottom,p);p.setColor(0xff8fa4b7);c.drawText(String.valueOf(60-i*10),x-5*density,bottom+19*density,p);}
+            for(int i=0;i<=6;i++){float x=left+(right-left)*i/6;p.setColor(Appearance.color(getContext(),0xff213243));c.drawLine(x,top,x,bottom,p);p.setColor(Appearance.color(getContext(),0xff8fa4b7));c.drawText(String.valueOf(60-i*10),x-5*density,bottom+19*density,p);}
             if(demo){
                 Path line=new Path();for(int i=0;i<WAVE.length;i++){float x=left+(right-left)*i/(WAVE.length-1);float y=bottom-(bottom-top)*(metric.equals("RPM")?WAVE[i]:metric.equals("Speed")?.42f+WAVE[i]*.25f:.72f+WAVE[i]*.04f);if(i==0)line.moveTo(x,y);else line.lineTo(x,y);}
                 Path area=new Path(line);area.lineTo(right,bottom);area.lineTo(left,bottom);area.close();
                 p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,top,0,bottom,0x5520d4f0,0x0020d4f0,Shader.TileMode.CLAMP));c.drawPath(area,p);p.setShader(null);
-                p.setColor(0xff20d4f0);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*density);c.drawPath(line,p);p.setStyle(Paint.Style.FILL);
+                p.setColor(Appearance.color(getContext(),0xff20d4f0));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*density);c.drawPath(line,p);p.setStyle(Paint.Style.FILL);
             }else{
-                p.setColor(0xffa5b6c6);p.setTextSize(13*density);String t="No vehicle samples";c.drawText(t,left+(right-left-p.measureText(t))/2,top+(bottom-top)/2,p);
+                p.setColor(Appearance.color(getContext(),0xffa5b6c6));p.setTextSize(13*density);String t="No vehicle samples";c.drawText(t,left+(right-left-p.measureText(t))/2,top+(bottom-top)/2,p);
             }
         }
     }

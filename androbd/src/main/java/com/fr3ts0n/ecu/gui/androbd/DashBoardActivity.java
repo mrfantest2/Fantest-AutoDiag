@@ -51,6 +51,8 @@ import java.util.Objects;
 public class DashBoardActivity extends Activity
 		implements PvChangeListener, AdapterView.OnItemLongClickListener
 {
+ private String appearanceSignature;
+
 	/**
 	 * For passing the index number of the <code>Sensor</code> in its
 	 * <code>SensorManager</code>
@@ -185,9 +187,10 @@ public class DashBoardActivity extends Activity
 	{
 		// Apply locale before anything else
 		SettingsActivity.applyLocale(this);
-		setTheme(R.style.ScannerTheme);
 
-		super.onCreate(savedInstanceState);
+
+		appearanceSignature=Appearance.apply(this,true);
+        super.onCreate(savedInstanceState);
 		// set to full screen
 		getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
 
@@ -242,7 +245,7 @@ public class DashBoardActivity extends Activity
 	@Override
 	protected void onResume()
 	{
-		super.onResume();
+		super.onResume(); Appearance.bars(this); if(!Appearance.signature(this).equals(appearanceSignature)){appearanceSignature=Appearance.signature(this);recreate();return;}
 		// set scaling of dashboard items
 		updateDashboardScaling();
 		// limit selected PIDs to selection

@@ -112,6 +112,8 @@ public class MainActivity extends PluginManager
         SharedPreferences.OnSharedPreferenceChangeListener,
         AbsListView.MultiChoiceModeListener
 {
+ private String appearanceSignature;
+
     /**
      * Key names for preferences
      */
@@ -628,6 +630,7 @@ public class MainActivity extends PluginManager
         setNightMode(prefs.getBoolean(NIGHT_MODE, false));
 
         // instantiate superclass
+        appearanceSignature=Appearance.apply(this,true);
         super.onCreate(savedInstanceState);
 
         dlgBuilder = new AlertDialog.Builder(this);
@@ -742,6 +745,7 @@ public class MainActivity extends PluginManager
 
     @Override public void onConfigurationChanged(android.content.res.Configuration configuration){
         super.onConfigurationChanged(configuration);
+        if(!Appearance.signature(this).equals(appearanceSignature) && !Appearance.deferForSession(this)){recreate();return;}
         if(scannerSurface!=null){ScannerSurface previous=scannerSurface;setContentView(previous.originalContent());scannerSurface.restorePresentation(previous);if(currDataAdapter!=null)setListAdapter(currDataAdapter);}
     }
 
@@ -903,7 +907,7 @@ public class MainActivity extends PluginManager
         };
         updateTimer.schedule(updateTask, 0, DISPLAY_UPDATE_TIME);
 
-        super.onResume();
+        super.onResume(); Appearance.bars(this); if(!Appearance.signature(this).equals(appearanceSignature)){if(!Appearance.deferForSession(this)){appearanceSignature=Appearance.signature(this);recreate();return;}}
     }
 
     /*
@@ -1043,6 +1047,7 @@ public class MainActivity extends PluginManager
         if (clearCodes != null) clearCodes.setVisible(false);
         if (testControl != null) testControl.setVisible(false);
         MainActivity.menu = menu;
+        tintAppearanceMenu(menu);
         // update menu item status for current conversion system
         setConversionSystem(EcuDataItem.cnvSystem);
 
@@ -1064,6 +1069,15 @@ public class MainActivity extends PluginManager
      * Menu structure provides direct access to key features from any screen.
      * Compatible with Android 4.1+ using standard menu handling.
      */
+    private void tintAppearanceMenu(Menu target) {
+        for(int i=0;i<target.size();i++){
+            MenuItem entry=target.getItem(i);
+            if(entry.getIcon()!=null)entry.setIcon(entry.getIcon().mutate());
+            if(entry.getIcon()!=null)entry.getIcon().setTint(Appearance.color(this,0xfff0f5fa));
+            if(entry.hasSubMenu())tintAppearanceMenu(entry.getSubMenu());
+        }
+    }
+
     @Override
     public boolean onOptionsItemSelected(MenuItem item)
     {
@@ -1071,8 +1085,8 @@ public class MainActivity extends PluginManager
         {
             // Display and UI Management
             if(id == R.id.day_night_mode) {
-                // toggle night mode setting
-                prefs.edit().putBoolean(NIGHT_MODE, !nightMode).apply();
+                // Open the shared saved appearance selector
+                Appearance.showChooser(this);
                 return true;
             }
 
@@ -1807,21 +1821,26 @@ public class MainActivity extends PluginManager
         }
     }
 
+    boolean appearanceSessionActive() {
+        return mode==MODE.DEMO || (mCommService!=null &&
+            (mCommService.getState()==CommService.STATE.CONNECTED || mCommService.getState()==CommService.STATE.CONNECTING));
+    }
+
     protected void setNightMode(boolean nightMode)
     {
-        // store last mode selection
-        MainActivity.nightMode = nightMode;
+        // Resolve the shared appearance preference
+        MainActivity.nightMode = Appearance.dark(this);
+        appearanceSignature=Appearance.apply(this,true);
 
-        // Set display theme based on specified mode
-        setTheme(R.style.ScannerTheme);
-        getWindow().getDecorView().setBackgroundColor(0xff09131d);
+        // Match the custom scanner background to the native theme.
+        getWindow().getDecorView().setBackgroundColor(Appearance.color(MainActivity.this,0xff09131d));
     }
 
     private void setNumCodes(int newNumCodes)
     {
         // Keep diagnostic cards readable; MIL status is text, never a full-screen image.
         View list=findViewById(R.id.obd_list);
-        if(list!=null)list.setBackgroundColor(0xff09131d);
+        if(list!=null)list.setBackgroundColor(Appearance.color(MainActivity.this,0xff09131d));
         if((newNumCodes & 0x80)!=0)setStatus("MIL reported ON · read fault codes for details");
         // enable / disable freeze frames based on number of codes
         setMenuItemEnable(R.id.service_freezeframes, (newNumCodes != 0));

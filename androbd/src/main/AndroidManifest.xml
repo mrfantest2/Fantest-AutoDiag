@@ -44,7 +44,7 @@
         <activity android:name=".RecordedDiagnosticsActivity" android:exported="false" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.NoActionBar"/>
         <activity
             android:name=".MainActivity"
-            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:configChanges="keyboardHidden|orientation|screenSize|uiMode"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

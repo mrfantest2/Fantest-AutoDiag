@@ -32,13 +32,13 @@ final class ScannerSurface extends LinearLayout {
  private final Runnable tick=new Runnable(){public void run(){if(owner.hasWindowFocus())refresh();postDelayed(this,500);}};
 
  ScannerSurface(MainActivity owner,View original){
-  super(owner);this.owner=owner;this.original=original;setOrientation(VERTICAL);setBackgroundColor(BG);
+  super(owner);this.owner=owner;this.original=original;setOrientation(VERTICAL);setBackgroundColor(Appearance.color(getContext(),BG));
   setPadding(dp(12),dp(6),dp(12),dp(8));
   androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(this,(v,insets)->{androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());v.setPadding(dp(12)+bars.left,dp(6)+bars.top,dp(12)+bars.right,dp(8)+bars.bottom);return insets;});
   LinearLayout top=row();top.setGravity(Gravity.CENTER_VERTICAL);
-  source=text("OFFLINE / CACHED",11,CYAN,true);source.setPadding(dp(10),dp(7),dp(10),dp(7));source.setBackground(panel(0xff123246));top.addView(source,new LayoutParams(0,-2,1));
+  source=text("OFFLINE / CACHED",11,Appearance.color(getContext(),CYAN),true);source.setPadding(dp(10),dp(7),dp(10),dp(7));source.setBackground(panel(Appearance.color(getContext(),0xff123246)));top.addView(source,new LayoutParams(0,-2,1));
   Button session=button("Session",this::session,false);LayoutParams sp=new LayoutParams(dp(96),dp(44));sp.setMargins(dp(8),0,0,0);top.addView(session,sp);addView(top);
-  detail=text("Connect deliberately to read vehicle data.",11,MUTED,false);addView(detail);
+  detail=text("Connect deliberately to read vehicle data.",11,Appearance.color(getContext(),MUTED),false);addView(detail);
   LinearLayout workspace=row();for(String name:new String[]{"Scanner","CAN Listener","Signal Finder","Recorded"}){Button b=button(name,()->{if(name.equals("Scanner"))return;owner.scannerAction(name.equals("CAN Listener")?"can":name.equals("Signal Finder")?"finder":"recorded");},name.equals("Scanner"));LayoutParams p=new LayoutParams(0,dp(44),1);p.setMargins(dp(2),dp(4),dp(2),dp(6));workspace.addView(b,p);}addView(workspace);
   HorizontalScrollView navScroll=new HorizontalScrollView(owner);navScroll.setHorizontalScrollBarEnabled(false);
   LinearLayout nav=row();String[] labels={"Live data","Vehicle info","Fault codes","Freeze frame"};int[] services={1,9,3,2};
@@ -63,29 +63,29 @@ final class ScannerSurface extends LinearLayout {
    LinearLayout tiles=row();main.addView(tiles);
    int start=wide?0:r*2,end=wide?4:start+2;
    for(int i=start;i<end;i++){
-    LinearLayout tile=card();LinearLayout title=row();title.setGravity(Gravity.CENTER_VERTICAL);title.addView(icon(kinds[i],CYAN),new LayoutParams(dp(27),dp(27)));TextView label=text(names[i],11,INK,false);label.setPadding(dp(8),0,0,0);title.addView(label,new LayoutParams(0,-2,1));tile.addView(title);
-    LinearLayout num=row();num.setGravity(Gravity.BOTTOM);values[i]=text("—",wide?27:30,INK,true);units[i]=text("",11,MUTED,false);units[i].setPadding(dp(5),0,0,dp(9));num.addView(values[i]);num.addView(units[i]);tile.addView(num);
+    LinearLayout tile=card();LinearLayout title=row();title.setGravity(Gravity.CENTER_VERTICAL);title.addView(icon(kinds[i],Appearance.color(getContext(),CYAN)),new LayoutParams(dp(27),dp(27)));TextView label=text(names[i],11,Appearance.color(getContext(),INK),false);label.setPadding(dp(8),0,0,0);title.addView(label,new LayoutParams(0,-2,1));tile.addView(title);
+    LinearLayout num=row();num.setGravity(Gravity.BOTTOM);values[i]=text("—",wide?27:30,Appearance.color(getContext(),INK),true);units[i]=text("",11,Appearance.color(getContext(),MUTED),false);units[i].setPadding(dp(5),0,0,dp(9));num.addView(values[i]);num.addView(units[i]);tile.addView(num);
     final int pid=pids[i];tile.setContentDescription(names[i]);tile.setFocusable(true);tile.setOnClickListener(v->{metric=pid;refresh();});
     LayoutParams tlp=new LayoutParams(0,-2,1);tlp.setMargins(i==start?0:dp(8),0,0,dp(10));tiles.addView(tile,tlp);
    }
   }
-  LinearLayout plot=card();chartLabel=text("Engine speed",18,INK,true);plot.addView(chartLabel);
+  LinearLayout plot=card();chartLabel=text("Engine speed",18,Appearance.color(getContext(),INK),true);plot.addView(chartLabel);
   LinearLayout metrics=row();String[] ml={"RPM","Speed","Coolant","Voltage"};for(int i=0;i<ml.length;i++){
    final int pid=new int[]{0x0c,0x0d,0x05,0x42}[i];Button b=button(ml[i],()->{metric=pid;refresh();},i==0);metricButtons[i]=b;b.setTextSize(10);b.setPadding(dp(4),dp(5),dp(4),dp(5));LayoutParams bp=new LayoutParams(0,dp(40),1);bp.setMargins(dp(2),dp(6),dp(2),dp(6));metrics.addView(b,bp);
   }plot.addView(metrics);
   chart=new HistoryChart();plot.addView(chart,new LayoutParams(-1,dp(wide?190:180)));
-  plot.addView(text("Recorded samples · last 60 seconds · stored sensor units",10,MUTED,false));main.addView(plot,new LayoutParams(-1,-2));gap(main,10);
+  plot.addView(text("Recorded samples · last 60 seconds · stored sensor units",10,Appearance.color(getContext(),MUTED),false));main.addView(plot,new LayoutParams(-1,-2));gap(main,10);
   LinearLayout actions=row();Button save=button("Save session",()->owner.scannerAction("save"),true);saveButton=save;actions.addView(save,new LayoutParams(0,dp(48),1));Button connect=button("Connection tools",()->owner.scannerAction("connect"),false);LayoutParams ap=new LayoutParams(0,dp(48),1);ap.setMargins(dp(8),0,0,0);actions.addView(connect,ap);main.addView(actions);
   if(!wide){gap(main,12);side=main;}
-  LinearLayout info=card();info.addView(text("VEHICLE / SESSION",11,CYAN,true));info.addView(new WorkspaceGraphics.Car(owner),new LayoutParams(-1,dp(100)));
-  overview=text("",13,MUTED,false);info.addView(overview);side.addView(info,new LayoutParams(-1,-2));gap(side,10);
-  LinearLayout safety=card();LinearLayout lock=row();lock.setGravity(Gravity.CENTER_VERTICAL);lock.addView(icon("Lock",MUTED),new LayoutParams(dp(25),dp(25)));TextView title=text("Read-only protection",16,INK,true);title.setPadding(dp(10),0,0,0);lock.addView(title);safety.addView(lock);safety.addView(text("DTC clearing, actuator commands, coding and firmware writes are disabled.",12,MUTED,false));side.addView(safety);
+  LinearLayout info=card();info.addView(text("VEHICLE / SESSION",11,Appearance.color(getContext(),CYAN),true));info.addView(new WorkspaceGraphics.Car(owner),new LayoutParams(-1,dp(100)));
+  overview=text("",13,Appearance.color(getContext(),MUTED),false);info.addView(overview);side.addView(info,new LayoutParams(-1,-2));gap(side,10);
+  LinearLayout safety=card();LinearLayout lock=row();lock.setGravity(Gravity.CENTER_VERTICAL);lock.addView(icon("Lock",Appearance.color(getContext(),MUTED)),new LayoutParams(dp(25),dp(25)));TextView title=text("Read-only protection",16,Appearance.color(getContext(),INK),true);title.setPadding(dp(10),0,0,0);lock.addView(title);safety.addView(lock);safety.addView(text("DTC clearing, actuator commands, coding and firmware writes are disabled.",12,Appearance.color(getContext(),MUTED),false));side.addView(safety);
   showList(!data);refresh();
  }
  private void showList(boolean list){listMode=list;original.setVisibility(list?VISIBLE:GONE);dashboard.setVisibility(list?GONE:VISIBLE);if(dashboardButton!=null){style(dashboardButton,!list);style(listButton,list);}}
  View originalContent(){return original;}
  void restorePresentation(ScannerSurface prior){metric=prior.metric;showList(prior.listMode);refresh();}
- private void style(Button button,boolean selected){button.setSelected(selected);button.setTextColor(selected?BG:INK);button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x4420d4f0),panel(selected?CYAN:0xff203646),null));}
+ private void style(Button button,boolean selected){button.setSelected(selected);button.setTextColor(selected?Appearance.color(getContext(),BG):Appearance.color(getContext(),INK));button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x4420d4f0),panel(selected?Appearance.color(getContext(),CYAN):Appearance.color(getContext(),0xff203646)),null));}
  private void session(){
   String[] actions={"Connection tools","Save session","Open saved session","Start simulated session","Recorded TopScan diagnostics","Disconnect / end simulation","Back to Garage"};
   new AlertDialog.Builder(owner).setTitle("Scanner session").setItems(actions,(d,i)->owner.scannerAction(new String[]{"connect","save","load","demo","recorded","stop","garage"}[i])).setNegativeButton("Cancel",null).show();
@@ -98,7 +98,7 @@ final class ScannerSurface extends LinearLayout {
    String signature=visible.toString();if(!signature.equals(monitoredPids)){ObdProt.resetFixedPid();if(!visible.isEmpty())MainActivity.setFixedPids(visible);monitoredPids=signature;}
   }
   if(saveButton!=null){boolean allowed=owner.scannerCanSave();saveButton.setEnabled(allowed);saveButton.setAlpha(allowed?1f:.45f);}
-  int[] mp={0x0c,0x0d,0x05,0x42};for(int i=0;i<4;i++)if(metricButtons[i]!=null&&metricButtons[i].isSelected()!=(metric==mp[i]))style(metricButtons[i],metric==mp[i]);source.setTextColor(s.contains("SIMULATED")||s.contains("SAVED")?YELLOW:CYAN);
+  int[] mp={0x0c,0x0d,0x05,0x42};for(int i=0;i<4;i++)if(metricButtons[i]!=null&&metricButtons[i].isSelected()!=(metric==mp[i]))style(metricButtons[i],metric==mp[i]);source.setTextColor(s.contains("SIMULATED")||s.contains("SAVED")?Appearance.color(getContext(),YELLOW):Appearance.color(getContext(),CYAN));
   set(detail,owner.scannerStatus());
   EcuDataPv selected=null;ObdItemAdapter adapter=owner.scannerPidAdapter();
   for(int i=0;i<pids.length;i++){
@@ -128,10 +128,10 @@ final class ScannerSurface extends LinearLayout {
  private LinearLayout row(){LinearLayout l=new LinearLayout(owner);l.setOrientation(HORIZONTAL);return l;}
  private LinearLayout col(){LinearLayout l=new LinearLayout(owner);l.setOrientation(VERTICAL);return l;}
  private void gap(LinearLayout parent,int n){parent.addView(new View(owner),new LayoutParams(1,dp(n)));}
- private GradientDrawable panel(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(13));d.setStroke(dp(1),EDGE);return d;}
- private LinearLayout card(){LinearLayout c=col();c.setPadding(dp(12),dp(12),dp(12),dp(10));c.setBackground(panel(PANEL));return c;}
+ private GradientDrawable panel(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(13));d.setStroke(dp(1),Appearance.color(getContext(),EDGE));return d;}
+ private LinearLayout card(){LinearLayout c=col();c.setPadding(dp(12),dp(12),dp(12),dp(10));c.setBackground(panel(Appearance.color(getContext(),PANEL)));return c;}
  private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(owner);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,dp(3),0,dp(6));if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
- private Button button(String s,Runnable action,boolean primary){Button b=new Button(owner);b.setAllCaps(false);b.setText(s);b.setTextSize(13);b.setTextColor(primary?BG:INK);b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));b.setPadding(dp(10),dp(7),dp(10),dp(7));b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x4420d4f0),panel(primary?CYAN:0xff203646),null));b.setOnClickListener(v->action.run());return b;}
+ private Button button(String s,Runnable action,boolean primary){Button b=new Button(owner);b.setAllCaps(false);b.setText(s);b.setTextSize(13);b.setTextColor(primary?Appearance.color(getContext(),BG):Appearance.color(getContext(),INK));b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));b.setPadding(dp(10),dp(7),dp(10),dp(7));b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x4420d4f0),panel(primary?Appearance.color(getContext(),CYAN):Appearance.color(getContext(),0xff203646)),null));b.setOnClickListener(v->action.run());return b;}
  private ImageView icon(String kind,int color){ImageView i=new ImageView(owner);i.setImageDrawable(new WorkspaceGraphics.Icon(kind,color));i.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);return i;}
 
  private final class HistoryChart extends View {
@@ -150,11 +150,11 @@ final class ScannerSurface extends LinearLayout {
    float left=dp(42),right=getWidth()-dp(10),top=dp(15),bottom=getHeight()-dp(25);if(right<=left||bottom<=top)return;
    paint.setShader(null);paint.setStyle(Paint.Style.FILL);paint.setTextSize(dp(10));paint.setStrokeWidth(dp(1));
    int count=samples[0].length;double low=0,high=metric==0x0c?4000:metric==0x42?16:120;if(count>0){low=Double.POSITIVE_INFINITY;high=Double.NEGATIVE_INFINITY;for(double value:samples[1]){low=Math.min(low,value);high=Math.max(high,value);}if(low==high){low-=1;high+=1;}double pad=(high-low)*.1;low-=pad;high+=pad;}
-   for(int i=0;i<=4;i++){float y=top+(bottom-top)*i/4;paint.setColor(0xff29404f);c.drawLine(left,y,right,y,paint);paint.setColor(MUTED);c.drawText(String.format(java.util.Locale.US,"%.0f",high-(high-low)*i/4),0,y+dp(3),paint);}
-   for(int i=0;i<=4;i++){float x=left+(right-left)*i/4;paint.setColor(0xff243846);c.drawLine(x,top,x,bottom,paint);paint.setColor(MUTED);c.drawText(String.valueOf(60-i*15),x-dp(4),bottom+dp(16),paint);}
-   if(count<2){paint.setColor(MUTED);paint.setTextSize(dp(12));String message=count==0?"No recorded samples":"Waiting for more samples";c.drawText(message,left+(right-left-paint.measureText(message))/2,top+(bottom-top)/2,paint);return;}
+   for(int i=0;i<=4;i++){float y=top+(bottom-top)*i/4;paint.setColor(Appearance.color(getContext(),0xff29404f));c.drawLine(left,y,right,y,paint);paint.setColor(Appearance.color(getContext(),MUTED));c.drawText(String.format(java.util.Locale.US,"%.0f",high-(high-low)*i/4),0,y+dp(3),paint);}
+   for(int i=0;i<=4;i++){float x=left+(right-left)*i/4;paint.setColor(Appearance.color(getContext(),0xff243846));c.drawLine(x,top,x,bottom,paint);paint.setColor(Appearance.color(getContext(),MUTED));c.drawText(String.valueOf(60-i*15),x-dp(4),bottom+dp(16),paint);}
+   if(count<2){paint.setColor(Appearance.color(getContext(),MUTED));paint.setTextSize(dp(12));String message=count==0?"No recorded samples":"Waiting for more samples";c.drawText(message,left+(right-left-paint.measureText(message))/2,top+(bottom-top)/2,paint);return;}
    double latest=samples[0][count-1];Path path=new Path();for(int i=0;i<count;i++){float x=left+(float)((samples[0][i]-(latest-60000))/60000)*(right-left);float y=bottom-(float)((samples[1][i]-low)/(high-low))*(bottom-top);if(i==0)path.moveTo(x,y);else path.lineTo(x,y);}
-   Path fill=new Path(path);fill.lineTo(right,bottom);float first=left+(float)((samples[0][0]-(latest-60000))/60000)*(right-left);fill.lineTo(first,bottom);fill.close();paint.setShader(new LinearGradient(0,top,0,bottom,0x5520d4f0,0x0020d4f0,Shader.TileMode.CLAMP));c.drawPath(fill,paint);paint.setShader(null);paint.setColor(CYAN);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(2));c.drawPath(path,paint);paint.setStyle(Paint.Style.FILL);paint.setColor(MUTED);c.drawText(unit.equals("null")?"":unit,left,dp(10),paint);
+   Path fill=new Path(path);fill.lineTo(right,bottom);float first=left+(float)((samples[0][0]-(latest-60000))/60000)*(right-left);fill.lineTo(first,bottom);fill.close();paint.setShader(new LinearGradient(0,top,0,bottom,0x5520d4f0,0x0020d4f0,Shader.TileMode.CLAMP));c.drawPath(fill,paint);paint.setShader(null);paint.setColor(Appearance.color(getContext(),CYAN));paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(2));c.drawPath(path,paint);paint.setStyle(Paint.Style.FILL);paint.setColor(Appearance.color(getContext(),MUTED));c.drawText(unit.equals("null")?"":unit,left,dp(10),paint);
   }
  }
 }

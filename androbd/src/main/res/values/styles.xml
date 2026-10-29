@@ -28,4 +28,25 @@
         <item name="android:textColor">#F0F5FA</item>
         <item name="android:textSize">18sp</item>
     </style>
+    <style name="ScannerTheme.NoActionBar" parent="ScannerTheme">
+        <item name="android:windowActionBar">false</item><item name="android:windowNoTitle">true</item>
+    </style>
+    <style name="ScannerTheme.Light" parent="@android:style/Theme.Material.Light">
+        <item name="android:colorAccent">#00758A</item>
+        <item name="android:windowBackground">#FAFCFE</item><item name="android:colorBackground">#FAFCFE</item>
+        <item name="android:textColorPrimary">#172B3A</item><item name="android:textColorSecondary">#4D6475</item>
+        <item name="android:statusBarColor">#FAFCFE</item><item name="android:navigationBarColor">#FAFCFE</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:actionBarStyle">@style/ScannerActionBar.Light</item>
+        <item name="android:activatedBackgroundIndicator">@drawable/scanner_row_background_light</item>
+    </style>
+    <style name="ScannerTheme.Light.NoActionBar" parent="ScannerTheme.Light">
+        <item name="android:windowActionBar">false</item><item name="android:windowNoTitle">true</item>
+    </style>
+    <style name="ScannerActionBar.Light" parent="@android:style/Widget.Material.Light.ActionBar.Solid">
+        <item name="android:background">#EDF3F7</item><item name="android:titleTextStyle">@style/ScannerTitle.Light</item>
+    </style>
+    <style name="ScannerTitle.Light" parent="@android:style/TextAppearance.Material.Widget.ActionBar.Title">
+        <item name="android:textColor">#172B3A</item><item name="android:textSize">18sp</item>
+    </style>
 </resources>

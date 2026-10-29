@@ -1,6 +1,7 @@
 package com.fr3ts0n.ecu.gui.androbd.usb;
 
 import android.app.*;
+import com.fr3ts0n.ecu.gui.androbd.Appearance;
 import android.content.*;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
@@ -16,6 +17,8 @@ import java.util.Locale;
 
 /** Built-in, manually started USB diagnostics. Enumeration never claims an interface. */
 public final class UsbDiagnosticsActivity extends Activity {
+ private String appearanceSignature;
+
     private static final int BG=0xff0b1420,PANEL=0xff152335,INK=0xfff3f7fc,MUTED=0xff9fb0c4,CYAN=0xff20d4f0;
     private UsbManager manager;
     private TextView status,details,sessionLog;
@@ -27,9 +30,10 @@ public final class UsbDiagnosticsActivity extends Activity {
     private final Runnable poll=new Runnable(){public void run(){if(resumed){refresh();handler.postDelayed(this,1000);}}};
 
     @Override public void onCreate(Bundle state){
+        appearanceSignature=Appearance.apply(this,false);
         super.onCreate(state);
         manager=(UsbManager)getSystemService(USB_SERVICE);
-        LinearLayout root=column();root.setBackgroundColor(BG);setContentView(root);
+        LinearLayout root=column();root.setBackgroundColor(Appearance.color(UsbDiagnosticsActivity.this,BG));setContentView(root);
         if(Build.VERSION.SDK_INT>=35){
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{
                 androidx.core.graphics.Insets b=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
@@ -37,39 +41,39 @@ public final class UsbDiagnosticsActivity extends Activity {
             });
             root.post(()->androidx.core.view.ViewCompat.requestApplyInsets(root));
         } else {
-            getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+            getWindow().setStatusBarColor(Appearance.color(UsbDiagnosticsActivity.this,BG));getWindow().setNavigationBarColor(Appearance.color(UsbDiagnosticsActivity.this,BG));
             getWindow().getDecorView().setSystemUiVisibility(0);
         }
         ScrollView scroll=new ScrollView(this);
         LinearLayout page=column();page.setPadding(dp(20),dp(16),dp(20),dp(24));scroll.addView(page);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
         Button back=button("Back to workspace",this::exit,false);page.addView(back,spaced());
-        page.addView(text("USB diagnostics",28,INK,true));
-        page.addView(text("Built into Fantest AutoDiag",14,CYAN,false));
+        page.addView(text("USB diagnostics",28,Appearance.color(UsbDiagnosticsActivity.this,INK),true));
+        page.addView(text("Built into Fantest AutoDiag",14,Appearance.color(UsbDiagnosticsActivity.this,CYAN),false));
         LinearLayout device=card(page,"ADAPTER");
-        status=text("",21,INK,true);device.addView(status);
-        details=text("",14,MUTED,false);device.addView(details);
+        status=text("",21,Appearance.color(UsbDiagnosticsActivity.this,INK),true);device.addView(status);
+        details=text("",14,Appearance.color(UsbDiagnosticsActivity.this,MUTED),false);device.addView(details);
         permission=button("Grant USB access",this::requestPermission,true);device.addView(permission,spaced());
         LinearLayout tests=card(page,"READ-ONLY CONNECTION TOOLS");
-        tests.addView(text("Close other scanners before testing. These checks do not send vehicle requests.",15,MUTED,false));
+        tests.addView(text("Close other scanners before testing. These checks do not send vehicle requests.",15,Appearance.color(UsbDiagnosticsActivity.this,MUTED),false));
         LinearLayout row1=row();tests.addView(row1,spaced());
         claim=button("Check access",()->start("claim"),false);passive=button("Listen only",()->start("passive"),false);
         pair(row1,claim,passive);
         LinearLayout row2=row();tests.addView(row2,spaced());
         identify=button("Identify adapter",()->start("auto"),true);bridge=button("Start scanner link",()->start("bridge"),false);
         pair(row2,identify,bridge);
-        tests.addView(text("Identify sends ATI only. The local scanner link opens only after a verified ELM identity and blocks clearing and write commands.",14,MUTED,false));
+        tests.addView(text("Identify sends ATI only. The local scanner link opens only after a verified ELM identity and blocks clearing and write commands.",14,Appearance.color(UsbDiagnosticsActivity.this,MUTED),false));
         stop=button("Stop & restore USB",this::requestStop,false);tests.addView(stop,spaced());
         LinearLayout link=card(page,"SCANNER LINK");
-        link.addView(text("127.0.0.1:35000",20,INK,true));
-        link.addView(text("Loopback only · one client · five-minute session limit. Use TCP in the scanner only after the session log confirms LISTEN. USB detection alone is not a connection.",14,MUTED,false));
+        link.addView(text("127.0.0.1:35000",20,Appearance.color(UsbDiagnosticsActivity.this,INK),true));
+        link.addView(text("Loopback only · one client · five-minute session limit. Use TCP in the scanner only after the session log confirms LISTEN. USB detection alone is not a connection.",14,Appearance.color(UsbDiagnosticsActivity.this,MUTED),false));
         link.addView(button("Open diagnostic scanner",()->startActivity(new Intent(this,com.fr3ts0n.ecu.gui.androbd.MainActivity.class)),false),spaced());
         LinearLayout logCard=card(page,"SESSION EVIDENCE");
         Button toggle=button("Show session log",()->{
             boolean show=sessionLog.getVisibility()!=View.VISIBLE;
             sessionLog.setVisibility(show?View.VISIBLE:View.GONE);
         },false);logCard.addView(toggle,spaced());
-        sessionLog=text("No session has run in this app.",13,MUTED,false);
+        sessionLog=text("No session has run in this app.",13,Appearance.color(UsbDiagnosticsActivity.this,MUTED),false);
         sessionLog.setTypeface(Typeface.MONOSPACE);sessionLog.setTextIsSelectable(true);
         sessionLog.setVisibility(View.GONE);logCard.addView(sessionLog);
         export=button("Export report to Downloads",this::exportReport,false);logCard.addView(export,spaced());
@@ -132,7 +136,7 @@ public final class UsbDiagnosticsActivity extends Activity {
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed(){exit();}
 
-    @Override protected void onResume(){super.onResume();resumed=true;handler.post(poll);if(Build.VERSION.SDK_INT>=33){backCallback=this::exit;getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,backCallback);}}
+    @Override protected void onResume(){super.onResume(); Appearance.bars(this); if(!Appearance.signature(this).equals(appearanceSignature)){appearanceSignature=Appearance.signature(this);recreate();return;}resumed=true;handler.post(poll);if(Build.VERSION.SDK_INT>=33){backCallback=this::exit;getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,backCallback);}}
     @Override protected void onPause(){resumed=false;handler.removeCallbacks(poll);if(Build.VERSION.SDK_INT>=33&&backCallback!=null){getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);backCallback=null;}super.onPause();}
     @Override protected void onDestroy(){if(receiver!=null)unregisterReceiver(receiver);super.onDestroy();}
     private void exportReport(){
@@ -166,12 +170,12 @@ public final class UsbDiagnosticsActivity extends Activity {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(0,0,dp(6),0);row.addView(a,p);
         LinearLayout.LayoutParams q=new LinearLayout.LayoutParams(0,-2,1);q.setMargins(dp(6),0,0,0);row.addView(b,q);
     }
-    private GradientDrawable background(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(14));d.setStroke(dp(1),0xff2a4055);return d;}
-    private LinearLayout card(LinearLayout page,String title){LinearLayout c=column();c.setPadding(dp(16),dp(14),dp(16),dp(14));c.setBackground(background(PANEL));page.addView(c,spaced());c.addView(text(title,12,CYAN,true));return c;}
+    private GradientDrawable background(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(14));d.setStroke(dp(1),Appearance.color(UsbDiagnosticsActivity.this,0xff2a4055));return d;}
+    private LinearLayout card(LinearLayout page,String title){LinearLayout c=column();c.setPadding(dp(16),dp(14),dp(16),dp(14));c.setBackground(background(Appearance.color(UsbDiagnosticsActivity.this,PANEL)));page.addView(c,spaced());c.addView(text(title,12,Appearance.color(UsbDiagnosticsActivity.this,CYAN),true));return c;}
     private TextView text(String value,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,dp(4),0,dp(8));if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
     private Button button(String title,Runnable action,boolean primary){
-        Button b=new Button(this);b.setText(title);b.setTextSize(14);b.setAllCaps(false);b.setTextColor(primary?BG:INK);b.setMinHeight(dp(48));b.setPadding(dp(10),dp(12),dp(10),dp(12));
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x4420d4f0),background(primary?CYAN:0xff203347),null));
+        Button b=new Button(this);b.setText(title);b.setTextSize(14);b.setAllCaps(false);b.setTextColor(primary?Appearance.color(UsbDiagnosticsActivity.this,BG):Appearance.color(UsbDiagnosticsActivity.this,INK));b.setMinHeight(dp(48));b.setPadding(dp(10),dp(12),dp(10),dp(12));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x4420d4f0),background(primary?Appearance.color(UsbDiagnosticsActivity.this,CYAN):Appearance.color(UsbDiagnosticsActivity.this,0xff203347)),null));
         b.setOnClickListener(v->action.run());return b;
     }
 }

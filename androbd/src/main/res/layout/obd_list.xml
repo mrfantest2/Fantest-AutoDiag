@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#09131D">
+    android:background="?android:attr/colorBackground">
 
     <Spinner
         android:id="@+id/ff_selector"
@@ -38,5 +38,5 @@
         android:paddingTop="4dp"
         android:paddingBottom="4dp" />
 
-    <TextView android:id="@android:id/empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:padding="24dp" android:text="No replies recorded for this view. Connect your adapter or open a saved session. An empty offline view does not mean the vehicle has no faults." android:textColor="#A2B4C5" android:textSize="16sp" android:visibility="gone"/>
+    <TextView android:id="@android:id/empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:padding="24dp" android:text="No replies recorded for this view. Connect your adapter or open a saved session. An empty offline view does not mean the vehicle has no faults." android:textColor="?android:attr/textColorSecondary" android:textSize="16sp" android:visibility="gone"/>
 </LinearLayout>

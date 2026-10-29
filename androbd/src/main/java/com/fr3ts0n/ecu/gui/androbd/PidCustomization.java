@@ -27,6 +27,8 @@ import com.fr3ts0n.ecu.EcuDataPv;
 public class PidCustomization
     extends Activity
 {
+ private String appearanceSignature;
+
     /** Data item to be customized */
     static EcuDataItem item;
     /**
@@ -60,6 +62,7 @@ public class PidCustomization
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
+        appearanceSignature=Appearance.apply(this,true);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.pid_customization);
 
@@ -95,7 +98,7 @@ public class PidCustomization
     @Override
     protected void onResume()
     {
-        super.onResume();
+        super.onResume(); Appearance.bars(this); if(!Appearance.signature(this).equals(appearanceSignature)){appearanceSignature=Appearance.signature(this);recreate();return;}
         TextView tv = findViewById(R.id.data_item);
         tv.setText((String)item.pv.get(EcuDataPv.FID_DESCRIPT));
 

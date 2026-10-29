@@ -35,6 +35,8 @@ import java.util.List;
 
 /** Classic discovery and pairing selection. Android's system pairing UI owns credentials/PIN entry. */
 public class BtDeviceListActivity extends Activity {
+ private String appearanceSignature;
+
     public static final String EXTRA_DEVICE_ADDRESS = "device_address";
     protected BluetoothAdapter mBtAdapter;
     protected ArrayAdapter<BluetoothDevice> mBtDevices;
@@ -89,6 +91,7 @@ public class BtDeviceListActivity extends Activity {
     };
 
     @Override protected void onCreate(Bundle saved) {
+        appearanceSignature=Appearance.apply(this,false);
         super.onCreate(saved);
         setResult(RESULT_CANCELED);
         mBtAdapter = BluetoothAdapter.getDefaultAdapter();
@@ -401,4 +404,5 @@ public class BtDeviceListActivity extends Activity {
     private int dp(int value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
+@Override protected void onResume(){super.onResume();Appearance.bars(this); if(!Appearance.signature(this).equals(appearanceSignature)){appearanceSignature=Appearance.signature(this);recreate();return;}}
 }

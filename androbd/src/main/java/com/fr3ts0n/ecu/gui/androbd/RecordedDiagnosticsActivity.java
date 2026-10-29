@@ -57,6 +57,8 @@ import java.util.UUID;
  * computed.
  */
 public final class RecordedDiagnosticsActivity extends Activity {
+ private String appearanceSignature;
+
  private static final int BG=0xff09131d,PANEL=0xff152633,INK=0xfff0f5fa,MUTED=0xffa2b4c5,CYAN=0xff20d4f0;
  private static final int REQUEST_IMPORT=301,REQUEST_EXPORT=302;
  private RecordedSessionRepository repo;
@@ -70,7 +72,8 @@ public final class RecordedDiagnosticsActivity extends Activity {
  private File pendingExportFile;private boolean busy;
 
  @Override public void onCreate(Bundle state){
-  super.onCreate(state);prefs=getSharedPreferences("recorded_workspace",0);
+  appearanceSignature=Appearance.apply(this,false);
+        super.onCreate(state);prefs=getSharedPreferences("recorded_workspace",0);
   if(state!=null&&state.getString("pendingExport","").matches("recorded-export-[a-f0-9-]+\\.tmp")){File f=new File(getCacheDir(),state.getString("pendingExport"));if(f.isFile())pendingExportFile=f;}
   try{
    repo=new RecordedSessionRepository(new File(getFilesDir(),"recorded_sessions_v1"));
@@ -87,10 +90,10 @@ public final class RecordedDiagnosticsActivity extends Activity {
  private LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
  private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
  private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,dp(5),0,dp(7));if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
- private GradientDrawable panel(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(12));d.setStroke(dp(1),0xff2b4051);return d;}
- private Button button(String s,Runnable run,boolean primary){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextSize(12);b.setTextColor(primary?BG:INK);b.setMinHeight(dp(48));b.setPadding(dp(8),dp(9),dp(8),dp(9));b.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x4420d4f0),panel(primary?CYAN:0xff203646),null));b.setOnClickListener(v->run.run());return b;}
+ private GradientDrawable panel(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(12));d.setStroke(dp(1),Appearance.color(RecordedDiagnosticsActivity.this,0xff2b4051));return d;}
+ private Button button(String s,Runnable run,boolean primary){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextSize(12);b.setTextColor(primary?Appearance.color(RecordedDiagnosticsActivity.this,BG):Appearance.color(RecordedDiagnosticsActivity.this,INK));b.setMinHeight(dp(48));b.setPadding(dp(8),dp(9),dp(8),dp(9));b.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x4420d4f0),panel(primary?Appearance.color(RecordedDiagnosticsActivity.this,CYAN):Appearance.color(RecordedDiagnosticsActivity.this,0xff203646)),null));b.setOnClickListener(v->run.run());return b;}
  private void action(LinearLayout rowParent,String name,Runnable run,boolean primary){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(3),dp(5),dp(3),dp(5));rowParent.addView(button(name,run,primary),lp);}
- private LinearLayout card(LinearLayout parent){LinearLayout c=col();c.setPadding(dp(14),dp(10),dp(14),dp(10));c.setBackground(panel(PANEL));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(8),0,dp(8));parent.addView(c,p);return c;}
+ private LinearLayout card(LinearLayout parent){LinearLayout c=col();c.setPadding(dp(14),dp(10),dp(14),dp(10));c.setBackground(panel(Appearance.color(RecordedDiagnosticsActivity.this,PANEL)));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(8),0,dp(8));parent.addView(c,p);return c;}
  private void note(String title,String message){new AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("OK",null).show();}
  private void fail(Exception e){note("Recorded diagnostics",e.getMessage()==null?e.getClass().getSimpleName():e.getMessage());}
  private void async(Runnable task){if(busy){note("Please wait","A recorded-diagnostics operation is still running.");return;}busy=true;worker.execute(()->{try{task.run();}finally{runOnUiThread(()->busy=false);}});}
@@ -120,23 +123,23 @@ public final class RecordedDiagnosticsActivity extends Activity {
  }
 
  private void render(){
-  root=col();root.setBackgroundColor(BG);root.setPadding(dp(8),dp(6),dp(8),dp(6));setContentView(root);
+  root=col();root.setBackgroundColor(Appearance.color(RecordedDiagnosticsActivity.this,BG));root.setPadding(dp(8),dp(6),dp(8),dp(6));setContentView(root);
   androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{androidx.core.graphics.Insets b=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());v.setPadding(dp(16)+b.left,dp(12)+b.top,dp(16)+b.right,dp(10)+b.bottom);return insets;});
-  root.addView(text("FANTEST / AUTODIAG",12,CYAN,true));LinearLayout nav=row();
+  root.addView(text("FANTEST / AUTODIAG",12,Appearance.color(RecordedDiagnosticsActivity.this,CYAN),true));LinearLayout nav=row();
   action(nav,"Scanner",()->startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)),false);
   action(nav,"Recorded",()->{},true);
   action(nav,"CAN Listener",()->startActivity(new Intent(this,CanWorkspaceActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)),false);
   root.addView(nav);
-  root.addView(text("IMPORTED OFFICIAL-APP RECORDINGS • NOT LIVE DATA, NOT RAW CAN",11,CYAN,true));
-  root.addView(text("Recorded diagnostics",25,INK,true));
+  root.addView(text("IMPORTED OFFICIAL-APP RECORDINGS • NOT LIVE DATA, NOT RAW CAN",11,Appearance.color(RecordedDiagnosticsActivity.this,CYAN),true));
+  root.addView(text("Recorded diagnostics",25,Appearance.color(RecordedDiagnosticsActivity.this,INK),true));
   LinearLayout about=card(root);
-  about.addView(text("The official TopScan app remains the vehicle acquisition path.",16,INK,true));
-  about.addView(text("A recording saved by the official TopScan application is converted offline with tools/topscan_playback (TOPSCAN_SORT_JSON_LIST_V1) and imported here. That conversion path is engineering-only: it requires an authorized read-only extraction of the selected recording and is not a verified consumer export of that app. This page opens no adapter or vehicle connection.",12,MUTED,false));
-  about.addView(text("The format has no timestamps: displays show event order only, never a time axis, and no rates or trends are computed. Values are recorded display strings; units are marked UNVERIFIED and are never converted.",12,MUTED,false));
+  about.addView(text("The official TopScan app remains the vehicle acquisition path.",16,Appearance.color(RecordedDiagnosticsActivity.this,INK),true));
+  about.addView(text("A recording saved by the official TopScan application is converted offline with tools/topscan_playback (TOPSCAN_SORT_JSON_LIST_V1) and imported here. That conversion path is engineering-only: it requires an authorized read-only extraction of the selected recording and is not a verified consumer export of that app. This page opens no adapter or vehicle connection.",12,Appearance.color(RecordedDiagnosticsActivity.this,MUTED),false));
+  about.addView(text("The format has no timestamps: displays show event order only, never a time axis, and no rates or trends are computed. Values are recorded display strings; units are marked UNVERIFIED and are never converted.",12,Appearance.color(RecordedDiagnosticsActivity.this,MUTED),false));
   LinearLayout tools=row();action(tools,"Import converted events CSV",this::openImport,true);action(tools,"Saved imports",this::history,false);root.addView(tools);
   LinearLayout extra=row();action(extra,"Session report",this::report,false);action(extra,"Export",this::exportMenu,false);root.addView(extra);
-  summary=text("",12,MUTED,false);root.addView(summary);
-  parameterList=new ListView(this);parameterList.setDividerHeight(dp(6));parameterList.setDivider(new ColorDrawable(BG));root.addView(parameterList,new LinearLayout.LayoutParams(-1,0,1));
+  summary=text("",12,Appearance.color(RecordedDiagnosticsActivity.this,MUTED),false);root.addView(summary);
+  parameterList=new ListView(this);parameterList.setDividerHeight(dp(6));parameterList.setDivider(new ColorDrawable(Appearance.color(RecordedDiagnosticsActivity.this,BG)));root.addView(parameterList,new LinearLayout.LayoutParams(-1,0,1));
   updateList();
  }
  private void updateList(){
@@ -156,7 +159,7 @@ public final class RecordedDiagnosticsActivity extends Activity {
    public Object getItem(int i){return parameters.get(i);}
    public long getItemId(int i){return i;}
    public View getView(int i,View recycled,ViewGroup parent){
-    TextView t=recycled instanceof TextView?(TextView)recycled:text("",12,INK,false);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setBackground(panel(PANEL));Parameter p=parameters.get(i);
+    TextView t=recycled instanceof TextView?(TextView)recycled:text("",12,Appearance.color(RecordedDiagnosticsActivity.this,INK),false);t.setPadding(dp(12),dp(10),dp(12),dp(10));t.setBackground(panel(Appearance.color(RecordedDiagnosticsActivity.this,PANEL)));Parameter p=parameters.get(i);
     t.setText(String.format(Locale.ROOT,"%s • %s\n%d recorded samples • first \"%s\" • last \"%s\"\n%s",p.ecu,p.measurement,p.events.size(),samples.get(p.events.get(0)).value,samples.get(p.events.get(p.events.size()-1)).value,p.unit));
     t.setContentDescription(p.ecu+" "+p.measurement+" parameter");return t;}
   });
@@ -169,9 +172,9 @@ public final class RecordedDiagnosticsActivity extends Activity {
   if(parameter.events.size()>shown)message.append("… ").append(parameter.events.size()-shown).append(" more events in recorded order\n");
   if(parameter.numericAll)message.append("Displayed values parsed numerically span ").append(parameter.lowN<parameter.highN?parameter.lowN+" .. "+parameter.highN:String.valueOf(parameter.lowN)).append(" — a value span, not a rate or trend; units unverified\n");
   LinearLayout holder=col();
-  holder.addView(text(message.toString(),12,MUTED,false));
+  holder.addView(text(message.toString(),12,Appearance.color(RecordedDiagnosticsActivity.this,MUTED),false));
   if(parameter.numericAll&&parameter.events.size()>1){
-   LinearLayout chartHolder=new LinearLayout(this);chartHolder.setOrientation(LinearLayout.VERTICAL);chartHolder.setPadding(dp(10),dp(6),dp(10),0);chartHolder.setBackground(panel(0xff0f1c28));
+   LinearLayout chartHolder=new LinearLayout(this);chartHolder.setOrientation(LinearLayout.VERTICAL);chartHolder.setPadding(dp(10),dp(6),dp(10),0);chartHolder.setBackground(panel(Appearance.color(RecordedDiagnosticsActivity.this,0xff0f1c28)));
    chartHolder.addView(new SequenceChart(parameter),new LinearLayout.LayoutParams(-1,dp(170)));
    holder.addView(chartHolder);
   }
@@ -190,7 +193,7 @@ public final class RecordedDiagnosticsActivity extends Activity {
    text.append('\n').append(parameter.ecu).append(" ").append(parameter.measurement).append("\n  ").append(parameter.events.size()).append(" recorded samples • first \"").append(samples.get(parameter.events.get(0)).value).append("\" • last \"").append(samples.get(parameter.events.get(parameter.events.size()-1)).value).append("\"\n  ").append(parameter.unit).append("\n  ").append(parameter.range);
   }
   LinearLayout holder=col();ScrollView scroll=new ScrollView(this);scroll.setMinimumHeight(dp(300));scroll.addView(holder);
-  holder.addView(text(text.toString(),12,MUTED,false));
+  holder.addView(text(text.toString(),12,Appearance.color(RecordedDiagnosticsActivity.this,MUTED),false));
   new AlertDialog.Builder(this).setTitle("Session report").setView(scroll).setPositiveButton("Export JSON",(d,w)->exportJson(session)).setNegativeButton("Close",null).show();
  }
  private void exportJson(RecordedSessionRepository.Session target){
@@ -284,15 +287,15 @@ public final class RecordedDiagnosticsActivity extends Activity {
    int count=values.length;double low=parameter.lowN,high=parameter.highN;
    if(!(high>low)){low-=1;high+=1;}double pad=(high-low)*.1;low-=pad;high+=pad;
    paint.setShader(null);paint.setStyle(Paint.Style.FILL);paint.setTextSize(dp(9));paint.setStrokeWidth(dp(1));
-   for(int i=0;i<=4;i++){float y=top+(bottom-top)*i/4;paint.setColor(0xff29404f);canvas.drawLine(left,y,right,y,paint);paint.setColor(MUTED);canvas.drawText(String.format(Locale.US,"%.1f",high-(high-low)*i/4),dp(2),y+dp(3),paint);}
-   paint.setColor(MUTED);String axis="Event order 0.."+(count-1)+" (recording format has no timestamps)";
+   for(int i=0;i<=4;i++){float y=top+(bottom-top)*i/4;paint.setColor(Appearance.color(RecordedDiagnosticsActivity.this,0xff29404f));canvas.drawLine(left,y,right,y,paint);paint.setColor(Appearance.color(RecordedDiagnosticsActivity.this,MUTED));canvas.drawText(String.format(Locale.US,"%.1f",high-(high-low)*i/4),dp(2),y+dp(3),paint);}
+   paint.setColor(Appearance.color(RecordedDiagnosticsActivity.this,MUTED));String axis="Event order 0.."+(count-1)+" (recording format has no timestamps)";
    canvas.drawText(axis,left+(right-left-paint.measureText(axis))/2,bottom+dp(13),paint);
    if(count>=2){
     path.reset();
     for(int i=0;i<count;i++){float x=left+(right-left)*i/(count-1);float y=bottom-(float)((values[i]-low)/(high-low))*(bottom-top);if(i==0)path.moveTo(x,y);else path.lineTo(x,y);}
-    paint.setColor(CYAN);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(2));canvas.drawPath(path,paint);
+    paint.setColor(Appearance.color(RecordedDiagnosticsActivity.this,CYAN));paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(2));canvas.drawPath(path,paint);
    }else{
-    paint.setColor(CYAN);canvas.drawCircle(left,bottom-(float)((values[0]-low)/(high-low))*(bottom-top),dp(3),paint);
+    paint.setColor(Appearance.color(RecordedDiagnosticsActivity.this,CYAN));canvas.drawCircle(left,bottom-(float)((values[0]-low)/(high-low))*(bottom-top),dp(3),paint);
    }
   }
  }
@@ -306,4 +309,5 @@ public final class RecordedDiagnosticsActivity extends Activity {
   if(key==back){if(event.getRepeatCount()==0)onBackPressed();return true;}
   return super.onKeyDown(key,event);
  }
+@Override protected void onResume(){super.onResume();Appearance.bars(this); if(!Appearance.signature(this).equals(appearanceSignature)){appearanceSignature=Appearance.signature(this);recreate();return;}}
 }

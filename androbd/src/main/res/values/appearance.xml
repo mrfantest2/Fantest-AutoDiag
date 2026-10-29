@@ -1,0 +1,6 @@
+<resources>
+ <string name="appearance_title">Appearance</string>
+ <string name="appearance_dark">Dark</string><string name="appearance_light">Light</string><string name="appearance_system">Follow system</string>
+ <string-array name="appearance_labels"><item>@string/appearance_dark</item><item>@string/appearance_light</item><item>@string/appearance_system</item></string-array>
+ <string-array name="appearance_values"><item>dark</item><item>light</item><item>system</item></string-array>
+</resources>

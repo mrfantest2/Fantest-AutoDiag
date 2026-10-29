@@ -3,6 +3,9 @@
                   android:icon="@android:drawable/ic_menu_manage"
                   android:title="@string/settings">
 
+    <ListPreference android:key="app_appearance" android:defaultValue="dark"
+        android:title="@string/appearance_title" android:dialogTitle="@string/appearance_title"
+        android:entries="@array/appearance_labels" android:entryValues="@array/appearance_values"/>
     <PreferenceScreen
         android:icon="@android:drawable/ic_menu_manage"
         android:summary="@string/common_settings_description"
