@@ -51,6 +51,8 @@ import java.util.Objects;
 public class DashBoardActivity extends Activity
 		implements PvChangeListener, AdapterView.OnItemLongClickListener
 {
+ private String appearanceSignature;
+
 	/**
 	 * For passing the index number of the <code>Sensor</code> in its
 	 * <code>SensorManager</code>
@@ -185,9 +187,10 @@ public class DashBoardActivity extends Activity
 	{
 		// Apply locale before anything else
 		SettingsActivity.applyLocale(this);
-		setTheme(MainActivity.nightMode ? R.style.AppTheme_Dark : R.style.AppTheme);
 
-		super.onCreate(savedInstanceState);
+
+		appearanceSignature=Appearance.apply(this,true);
+        super.onCreate(savedInstanceState);
 		// set to full screen
 		getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
 
@@ -209,7 +212,9 @@ public class DashBoardActivity extends Activity
 		// set the desired content screen
 		int resId = getIntent().getIntExtra(RES_ID, R.layout.dashboard);
 		setContentView(resId);
-		grid = findViewById(android.R.id.list);
+		android.widget.TextView source=findViewById(R.id.scanner_gauge_source);
+        if(source!=null)source.setText(MainActivity.scannerProvenance+" · selected scanner readings");
+        grid = findViewById(android.R.id.list);
 		grid.setOnItemLongClickListener(this);
 
 		// create data adapter
@@ -240,7 +245,7 @@ public class DashBoardActivity extends Activity
 	@Override
 	protected void onResume()
 	{
-		super.onResume();
+		super.onResume(); Appearance.bars(this); if(!Appearance.signature(this).equals(appearanceSignature)){appearanceSignature=Appearance.signature(this);recreate();return;}
 		// set scaling of dashboard items
 		updateDashboardScaling();
 		// limit selected PIDs to selection

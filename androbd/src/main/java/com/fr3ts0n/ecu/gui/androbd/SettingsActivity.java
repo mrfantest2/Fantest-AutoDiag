@@ -52,9 +52,11 @@ public class SettingsActivity
 		SharedPreferences.OnSharedPreferenceChangeListener,
 		Preference.OnPreferenceClickListener
 {
+ private String appearanceSignature;
+
 	/** The logger object */
 	private static final Logger log = Logger.getLogger(SettingsActivity.class.getName());
-	
+
 	/**
 	 * app preferences
 	 */
@@ -139,11 +141,13 @@ public class SettingsActivity
 	{
 		// Apply locale before calling super.onCreate()
 		applyLocale(this);
-		setTheme(MainActivity.nightMode ? R.style.AppTheme_Dark : R.style.AppTheme);
-		super.onCreate(savedInstanceState);
+
+		appearanceSignature=Appearance.apply(this,true);
+        super.onCreate(savedInstanceState);
 		prefs = PreferenceManager.getDefaultSharedPreferences(this);
 
 		addPreferencesFromResource(R.xml.settings);
+        ListPreference appearance=(ListPreference)findPreference(Appearance.KEY); appearance.setSummary(appearance.getEntry());
 
 		for (String key : extKeys)
 		{
@@ -405,7 +409,8 @@ public class SettingsActivity
 		@Override
 		public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key)
 		{
-			Preference pref = findPreference(key);
+			if(Appearance.KEY.equals(key)){getListView().post(this::recreate);return;}
+            Preference pref = findPreference(key);
 
 			if (pref instanceof ListPreference)
 			{
@@ -440,4 +445,5 @@ public class SettingsActivity
 				              Toast.LENGTH_LONG).show();
 			}
 		}
-	}
+	@Override protected void onResume(){super.onResume();Appearance.bars(this); if(!Appearance.signature(this).equals(appearanceSignature)){appearanceSignature=Appearance.signature(this);recreate();return;}}
+}

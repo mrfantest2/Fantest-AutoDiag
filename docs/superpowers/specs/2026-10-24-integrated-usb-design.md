@@ -1,0 +1,7 @@
+# Built-in USB tools and visual refinement
+The user requested built-in functionality and improved visuals, continuing the approved phone/tablet direction.
+Decision: integrate the existing guarded bridge into AutoDiag's own process and package, with a native dark/cyan USB screen. The original scanner engine is already included. Preserve the separate installed bridge and prior app preferences.
+Approach: reuse the validated read-only command policy and cleanup worker; build its driver reconnect JNI from source for ARM64 and x86_64. Reject USB claims if the restoration helper cannot load. Add modern receiver flags and connectedDevice foreground service for targetSDK36.
+No automatic claims, identity probes or TCP listener on launch. Read-only catalog first, explicit USB permission, manual access/listen/ATI/link actions, stop/restoration and report export. No firmware, OEM coding or unknown-protocol writes. TCP remains loopback-only and ELM-gated.
+Visuals: compact hero with vector car, live USB-presence state labelled protocol-unverified, full-height tablet sidebar, concise cards, matching built-in tools. Empty/ambiguous device states must be honest. No invented vehicle telemetry.
+Verification: policy regression tests, both JNI ABIs, full JVM suite, installation on Deck/S25, internal Activity launch, no-adapter state, permission, zero-payload access/restore check where hardware permits, large text and screenshots. Vehicle compatibility remains open.

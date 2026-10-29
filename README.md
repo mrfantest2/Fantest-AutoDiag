@@ -1,17 +1,29 @@
+## Current QA status: CP020
+
+QA version 0.9.7-cp020-safe-diagnostics / code20 is installed on both S25 and Steam Deck with data-preserving updates. Steam Deck is the primary development/QA device; S25 receives update installations.
+
+TOPDON remains protocol-unknown with diagnostics, telemetry and raw CAN unavailable. Use the official TopScan app for that adapter. ELM/STN read-only paths and offline CAN analysis are covered within [CP020 acceptance](docs/CP020_SAFE_DIAGNOSTICS_ACCEPTANCE.md).
+
+213 fresh JVM tests and 13 selected tests on each device passed. Deck tests include the native CSV import picker and native CSV/JSON export. The separate S25 native import-picker test remains failed/unverified. Release lint still has 169 translation errors and 140 warnings. PR #1 remains draft; production HOLD. Historical results below do not supersede this report.
+
 # Fantest AutoDiag
 
-Android diagnostic workspace based on AndrOBD V2.7.10 (GPL-3.0). Package: `win.fantest.autodiag`; engineering preview 0.1.0-core.
+Android read-only diagnostic workspace derived from AndrOBD V2.7.10. Package `win.fantest.autodiag`; engineering preview **0.6.0-cp006-bluetooth**, versionCode 7.
 
-The committed core includes standard OBD diagnostics, live data/graphs, DTCs, freeze frames, readiness, logging and upstream standard code clearing/control support. Brand profiles and research references do not establish manufacturer-specific coverage. Coding/flashing are not implemented; live-vehicle reads and writes remain unverified.
+Garage, Scan, Live data, Fault codes, Reports, Connection, Resources and About adapt between compact bottom navigation and the wide Steam Deck sidebar. The native scanner supports standard OBD-II identification, sensor reads, DTC reads and recordings when a compatible adapter and vehicle respond.
 
-Verified code checkpoint: `1cfd509655216ad539b4b5cfb02ddb72e7396569`, 121 JVM tests passing, installed/opened on Steam Deck Android 13. S25 APK/source were staged in Downloads; installation not verified. Original TOPDON model remains unidentified and its USB connection returned no ELM identity.
+Bluetooth Classic discovery/system pairing and BLE discovery/GATT serial profiles are implemented. Adapter names and advertised UUIDs are hints. ELM327/STN identity is required before Bluetooth vehicle requests. DTC clearing, actuator/control modes, coding and firmware writes are blocked. Simulated and saved-file data are explicitly labelled.
 
-- [Build and verification evidence](docs/RELEASE-VERIFICATION.md)
-- [Primary resource research](docs/RESOURCE-REVIEW.md)
-- [Requested live pipeline inspection contract](docs/PIPELINE-CONTRACT.md)
-- [Changes and licence](FANTEST-CHANGES.md)
+**Physical OBD adapter/vehicle compatibility is unverified.** Brand profiles, including Chinese makes, are metadata rather than tested enhanced diagnostic coverage. The TOPDON USB product/model remains unresolved; enumeration alone did not establish ELM compatibility.
 
-The upstream README and attribution follow. Inherited CI is disabled pending validation; no scheduled AI cycle was started by repository creation.
+- [CP006 QA evidence and limitations](docs/qa/2026-10-24-cp006-bluetooth-integration.md)
+- [Approved phone/tablet visual direction](docs/design/APP-VISUAL-DIRECTION.md)
+- [Earlier scanner-safety checkpoint](docs/qa/2026-10-24-scanner-workspace-checkpoint.md)
+- [Primary resource review](docs/RESOURCE-REVIEW.md)
+- [Reproducible Deck-only smoke test](scripts/qa/cp006-device-smoke.ps1)
+- [Changes and attribution](FANTEST-CHANGES.md)
+
+The feature branch is authoritative. PR #1 stays draft; main is unchanged. No scheduled AI cycle was launched or validated by CP006. The upstream README and attribution follow.
 
 ---
 

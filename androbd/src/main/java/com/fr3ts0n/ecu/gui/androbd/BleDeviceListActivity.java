@@ -1,65 +1,143 @@
 package com.fr3ts0n.ecu.gui.androbd;
 
-import android.Manifest;
-import android.annotation.SuppressLint;
+import android.bluetooth.BluetoothDevice;
 import android.bluetooth.le.BluetoothLeScanner;
 import android.bluetooth.le.ScanCallback;
 import android.bluetooth.le.ScanResult;
-import android.content.pm.PackageManager;
-import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 
-import androidx.annotation.RequiresApi;
-import androidx.core.app.ActivityCompat;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
-import java.util.ArrayList;
-import java.util.List;
-
-@RequiresApi (api = Build.VERSION_CODES.LOLLIPOP)
-public class BleDeviceListActivity
-    extends BtDeviceListActivity
-{
+/** BLE scanner. Discovered service UUIDs are hints; a successful GATT serial profile is required. */
+public class BleDeviceListActivity extends BtDeviceListActivity {
+    private static final long SCAN_WINDOW_MS = 20_000L;
+    private final Handler scanHandler = new Handler(Looper.getMainLooper());
+    private final Map<String, Boolean> serialProfiles = new HashMap<>();
+    private final Map<String, Integer> signalStrength = new HashMap<>();
     private BluetoothLeScanner leScanner;
+    private boolean scanning;
+    private long lastRowRefresh;
 
-    @SuppressLint("InlinedApi")
-    @Override
-    protected void startDeviceScan() {
-        ArrayList<String> missingPermissions = new ArrayList<>();
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) {
-            missingPermissions.add(Manifest.permission.BLUETOOTH_SCAN);
+    private final Runnable scanDeadline = () -> {
+        stopBleScan();
+        setStatus("BLE scan complete · " + devices.size() + " device(s) found. Profile compatibility is unverified until connection.");
+    };
+
+    @Override protected void startDeviceScan() {
+        if (scanning || !radioReady()) return;
+        try {
+            leScanner = mBtAdapter.getBluetoothLeScanner();
+            if (leScanner == null) {
+                setStatus("Bluetooth LE scanner unavailable. Check Android settings.");
+                return;
+            }
+            devices.clear();
+            serialProfiles.clear();
+            signalStrength.clear();
+            lastRowRefresh = 0L;
+            refreshDeviceRows();
+            setStatus("Scanning for BLE peripherals · checks known serial profiles…");
+            scanning = true;
+            leScanner.startScan(scanCallback);
+            scanHandler.removeCallbacks(scanDeadline);
+            scanHandler.postDelayed(scanDeadline, SCAN_WINDOW_MS);
+        } catch (SecurityException | IllegalStateException e) {
+            scanning = false;
+            setStatus("BLE scan unavailable. Check Bluetooth permission and radio state.");
         }
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-            missingPermissions.add(Manifest.permission.BLUETOOTH_CONNECT);
+    }
+
+    @Override protected void stopDeviceScan() {
+        stopBleScan();
+    }
+
+    private void stopBleScan() {
+        scanning = false;
+        scanHandler.removeCallbacks(scanDeadline);
+        if (leScanner != null && hasBluetoothPermissions()) {
+            try { leScanner.stopScan(scanCallback); }
+            catch (SecurityException | IllegalStateException ignored) { }
         }
-        if (!missingPermissions.isEmpty()) {
-            ActivityCompat.requestPermissions(this, missingPermissions.toArray(new String[0]), 1);
+        leScanner = null;
+        refreshDeviceRows();
+    }
+
+    @Override protected String pickerTitle() { return "Bluetooth LE adapters"; }
+
+    @Override protected String pickerHelpText() {
+        return "Select an ELM327/STN candidate for identity verification. Unknown devices expose cached metadata only. An advertised serial service does not prove diagnostic compatibility.";
+    }
+
+    @Override protected String selectionLabel(BluetoothDevice device) {
+        return super.selectionLabel(device);
+    }
+
+    @Override protected void choose(BluetoothDevice device) {
+        if (device == null) {
+            setStatus("Select a BLE peripheral to connect.");
             return;
         }
-        leScanner = mBtAdapter.getBluetoothLeScanner();
-        leScanner.startScan(scanCallback);
+        selectDevice(device);
     }
 
-    @SuppressLint("MissingPermission") // permission is checked before
-    protected void stopDeviceScan() {
-        if(leScanner != null)
-            leScanner.stopScan(scanCallback);
+    @Override protected String emptyListText() {
+        return "No BLE peripherals found yet. Confirm the adapter is powered and advertising, then scan again.";
     }
 
-    final ScanCallback scanCallback = new ScanCallback() {
-        @Override
-        public void onScanResult(int callbackType, ScanResult result) {
-            log.fine("BLE: " + result.toString());
-            addDevice(result.getDevice());
-        }
-        @Override
-        public void onScanFailed(int errorCode) {
-            log.severe("BLE scan failed with error code: " + errorCode);
-        }
+    @Override protected String transportLabel(BluetoothDevice device) {
+        String address;
+        try { address = device.getAddress(); } catch (SecurityException e) { return "BLE · address hidden"; }
+        Boolean recognized = serialProfiles.get(address);
+        Integer rssi = signalStrength.get(address);
+        String profile = Boolean.TRUE.equals(recognized)
+                ? "known serial service advertised · still unverified"
+                : "serial service not advertised · unknown";
+        return "BLE · " + profile + (rssi == null ? "" : " · " + rssi + " dBm");
+    }
 
-        public void onBatchScanResults(List<ScanResult> results) {
-            log.fine("BLE: " + results.toString());
-            for (ScanResult result : results) {
-                addDevice(result.getDevice());
-            }
+    private final ScanCallback scanCallback = new ScanCallback() {
+        @Override public void onScanResult(int callbackType, ScanResult result) {
+            record(result);
+        }
+        @Override public void onBatchScanResults(java.util.List<ScanResult> results) {
+            for (ScanResult result : results) record(result);
+        }
+        @Override public void onScanFailed(int errorCode) {
+            stopBleScan();
+            setStatus("BLE discovery failed (" + errorCode + "). Select Scan again to retry.");
         }
     };
+
+    private void record(ScanResult result) {
+        if (!scanning || result == null || result.getDevice() == null) return;
+        BluetoothDevice device = result.getDevice();
+        try {
+            String address = device.getAddress();
+            boolean serial = false;
+            if (result.getScanRecord() != null && result.getScanRecord().getServiceUuids() != null) {
+                for (android.os.ParcelUuid uuid : result.getScanRecord().getServiceUuids()) {
+                    UUID value = uuid == null ? null : uuid.getUuid();
+                    if (BluetoothAdapterPolicy.isKnownBleSerialService(value)) {
+                        serial = true;
+                        break;
+                    }
+                }
+            }
+            serialProfiles.put(address, serial);
+            signalStrength.put(address, result.getRssi());
+            addDevice(device);
+            long now = SystemClock.elapsedRealtime();
+            if (BluetoothAdapterPolicy.shouldRefreshScanRows(lastRowRefresh, now)) {
+                refreshDeviceRows();
+                lastRowRefresh = now;
+            }
+        } catch (SecurityException e) {
+            setStatus("Bluetooth permission changed. Reopen and grant Nearby devices access.");
+            stopBleScan();
+        }
+    }
 }

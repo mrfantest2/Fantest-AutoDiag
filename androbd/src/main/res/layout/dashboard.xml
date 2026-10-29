@@ -1,14 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent" >
-
-    <GridView
-        android:id="@android:id/list"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:choiceMode="none"
-        />
-
-</RelativeLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="?android:attr/colorBackground" android:padding="12dp">
+<TextView android:id="@+id/scanner_gauge_source" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="?android:attr/colorAccent" android:textSize="14sp" android:padding="12dp"/>
+<GridView android:id="@android:id/list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:choiceMode="none" android:verticalSpacing="8dp" android:horizontalSpacing="8dp"/>
+</LinearLayout>

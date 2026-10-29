@@ -53,9 +53,11 @@ import java.util.logging.Logger;
  */
 public final class UsbDeviceListActivity extends Activity
 {
+ private String appearanceSignature;
+
 	private static final String TAG = UsbDeviceListActivity.class.getSimpleName();
 	private static final Logger log = Logger.getLogger(TAG);
-	
+
 	/** selected USB port */
 	public static UsbSerialPort selectedPort = null;
 
@@ -89,8 +91,9 @@ public final class UsbDeviceListActivity extends Activity
 	@Override
 	public void onCreate(Bundle savedInstanceState)
 	{
-		setTheme(MainActivity.nightMode ? R.style.AppTheme_Dark : R.style.AppTheme);
-		super.onCreate(savedInstanceState);
+
+		appearanceSignature=Appearance.apply(this,true);
+        super.onCreate(savedInstanceState);
 		setContentView(R.layout.usb_list);
 
 		mUsbManager = (UsbManager) getSystemService(Context.USB_SERVICE);
@@ -119,7 +122,7 @@ public final class UsbDeviceListActivity extends Activity
 					final UsbSerialPort port = mEntries.get(position);
 					final UsbSerialDriver driver = port.getDriver();
 					final UsbDevice device = driver.getDevice();
-	
+
 					final String title = String.format("USB: 0x%04x/0x%04x",
 					                                   device.getVendorId(),
 					                                   device.getProductId());
@@ -128,7 +131,7 @@ public final class UsbDeviceListActivity extends Activity
 					row.getText1().setText(title);
 					row.getText2().setText(subtitle);
 				}
-				
+
 				//noinspection ConstantConditions
 				return row;
 			}
@@ -163,7 +166,7 @@ public final class UsbDeviceListActivity extends Activity
 	@Override
 	protected void onResume()
 	{
-		super.onResume();
+		super.onResume(); Appearance.bars(this); if(!Appearance.signature(this).equals(appearanceSignature)){appearanceSignature=Appearance.signature(this);recreate();return;}
 		mHandler.sendEmptyMessage(MESSAGE_REFRESH);
 	}
 
