@@ -44,3 +44,12 @@ Evaluate an explicitly supported kernel-driver release/restoration mechanism or 
 - **Decision:** no forced-detach, driver unbind, root/SELinux change, or privileged TTY access. An Android USB serial library cannot bypass an interface held by a kernel driver; matching VID/PID alone is insufficient. Safest practical alternative is to connect the adapter physically to Steam Deck and use its existing `cdc_acm` TTY with an authorized loopback/private-network forwarding component. This remains unimplemented/unverified until the USB host topology changes.
 - Existing isolated QA APK remains installed, original packages preserved. Physical transport **BLOCKED**; no vehicle communication claimed. Manual unplug/replug cycle not performed.
 
+## Steam Deck direct-host validation (2026-11-09)
+- Adapter physically moved to Steam Deck and enumerated: `Bus 001 Device 090: ID 1a86:55d3 QinHeng Electronics USB Single Serial`; serial `5A4C032262`.
+- Stable symlink `/dev/serial/by-id/usb-1a86_USB_Single_Serial_5A4C032262-if00 -> ../../ttyACM2`.
+- CDC control interface 0, subclass 2, interrupt endpoint 0x83; CDC data interface 1, bulk OUT 0x02 (32 bytes), bulk IN 0x82 (64 bytes).
+- Linux serial node `/dev/ttyACM2` permissions `crw-rw---- root:dialout`; unprivileged user `SD` is not a member of `dialout`; udev tags show only `systemd`.
+- A passive read-only, nonblocking `open()` returned `PermissionError(13, Permission denied)`. No bytes were transmitted and no serial parameters changed.
+- Added `tools/deck_usb_passive_probe.py` as a strictly passive read-only probe that identifies the character device, opens with `O_RDONLY|O_NONBLOCK|O_NOCTTY`, counts received bytes, and closes the file descriptor. It is not a bidirectional transport implementation.
+- **Access gate:** a separate authorized OS permission change (e.g., device-specific udev rule or dialout group membership) is required before hardware communication can be tested. Do not use root to open the serial port, change SELinux, unbind drivers, or expose a network service as a workaround.
+- **Transport status:** USB enumeration PASS, serial device open BLOCKED, passive receive NOT TESTED, external network bridge NOT IMPLEMENTED. No vehicle communication claimed.
