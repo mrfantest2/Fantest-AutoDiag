@@ -12,7 +12,7 @@ public class BridgeService extends Service {
  volatile boolean running; Thread worker; volatile ServerSocket server; volatile Socket client;
  volatile int latestStartId; long expires; File targetSysfs;
  UsbDeviceConnection conn; UsbInterface control,data; UsbEndpoint epIn,epOut;
- boolean claimControl,claimData; byte[] originalLine; boolean changedLine; boolean restoreDriver;
+ boolean claimControl,claimData; byte[] originalLine; boolean changedLine; boolean restoreDriver; boolean sysfsMapped;
  public IBinder onBind(Intent i){return null;}
  synchronized void log(String s){String text=new java.text.SimpleDateFormat("HH:mm:ss",Locale.ROOT).format(new Date())+" "+s+"\n";android.util.Log.i("FantestOBDBridge",s);try(FileOutputStream out=new FileOutputStream(new File(getFilesDir(),"bridge.log"),true)){out.write(text.getBytes(StandardCharsets.UTF_8));}catch(Exception ignored){}}
  public int onStartCommand(Intent intent,int flags,int id){
@@ -32,7 +32,7 @@ public class BridgeService extends Service {
  boolean owned=USB_SESSION.compareAndSet(false,true);
  try{
   if(!owned){log("BUSY: a previous USB session is still restoring");return;}
-  claimControl=false;claimData=false;changedLine=false;originalLine=null;targetSysfs=null;
+  claimControl=false;claimData=false;changedLine=false;originalLine=null;targetSysfs=null;sysfsMapped=false;restoreDriver=false;
   expires=SystemClock.elapsedRealtime()+300000;
   log("SESSION BEGIN "+intent.getStringExtra("action"));
   runJob(intent);
@@ -44,13 +44,13 @@ public class BridgeService extends Service {
  },"obd-usb");worker.start();
  return START_NOT_STICKY;}
  boolean driverWasBound(UsbDevice device)throws Exception{
- File[] dirs=new File("/sys/bus/usb/devices").listFiles();if(dirs==null)throw new IOException("Cannot establish original driver binding");
+ File[] dirs=new File("/sys/bus/usb/devices").listFiles();if(dirs==null){log("SYSFS unavailable; allowing non-forced claims only");return false;}
  for(File d:dirs){try{String v=read(new File(d,"idVendor"));String p=read(new File(d,"idProduct"));String bus=read(new File(d,"busnum"));String num=read(new File(d,"devnum"));
  String path=String.format(Locale.ROOT,"/dev/bus/usb/%03d/%03d",Integer.parseInt(bus),Integer.parseInt(num));
  if(v.equals("1a86")&&p.equals("55d3")&&path.equals(device.getDeviceName())){
- targetSysfs=d;File driver=new File(d.getPath()+":1.0/driver");boolean bound=driver.exists();log("Original control driver="+(bound?driver.getCanonicalPath():"unbound"));return bound;
- }}catch(NumberFormatException|FileNotFoundException ignored){}}
- throw new IOException("Could not map exact USB target to sysfs");}
+ targetSysfs=d;sysfsMapped=true;File driver=new File(d.getPath()+":1.0/driver");boolean bound=driver.exists();log("Original control driver="+(bound?driver.getCanonicalPath():"unbound"));return bound;
+ }}catch(NumberFormatException|IOException ignored){}}
+ log("SYSFS target not visible; allowing non-forced claims only");return false;}
  String read(File f)throws IOException{try(BufferedReader r=new BufferedReader(new FileReader(f))){return r.readLine().trim();}}
  void runJob(Intent intent)throws Exception{
  if(intent==null)return;String action=intent.getStringExtra("action");int baud=intent.getIntExtra("baud",115200);
@@ -65,9 +65,9 @@ public class BridgeService extends Service {
  restoreDriver=driverWasBound(d);conn=um.openDevice(d);if(conn==null)throw new IOException("openDevice returned null");
  log("OPEN "+d.getDeviceName()+" permission=true");
  claimControl=conn.claimInterface(control,false);log("Control non-forced claim="+claimControl);
- if(!claimControl){claimControl=conn.claimInterface(control,true);log("Control forced claim="+claimControl);}
- if(!claimControl)throw new IOException("Control claim failed");
- claimData=conn.claimInterface(data,false);if(!claimData)claimData=conn.claimInterface(data,true);log("Data claim="+claimData);
+ if(!claimControl&&sysfsMapped){claimControl=conn.claimInterface(control,true);log("Control forced claim="+claimControl);}
+ if(!claimControl)throw new IOException("Control claim failed without forced detach; kernel driver preserved");
+ claimData=conn.claimInterface(data,false);if(!claimData&&sysfsMapped)claimData=conn.claimInterface(data,true);log("Data claim="+claimData);
  if(!claimData)throw new IOException("Data claim failed");
  if("claim".equals(action)){log("PASS: both interfaces claimed; zero control/bulk payload sent");return;}
  if("passive".equals(action)){
