@@ -8,3 +8,5 @@ pluginManagement {
 include ':androbd', ':library', ':plugin'
 
 include ':bluetoothrepair'
+
+include ':usbbridgeqa'
