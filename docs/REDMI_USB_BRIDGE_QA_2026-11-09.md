@@ -34,3 +34,13 @@ Gradle dependency resolution succeeded in offline mode. APK package identity and
 ## Next gate
 Evaluate an explicitly supported kernel-driver release/restoration mechanism or a documented non-detaching CDC serial transport. Do not force-detach the kernel driver when original binding state is unknown. Do not claim actual OBD support or vehicle communication.
 
+
+## Kernel ownership investigation — follow-up (2026-11-09)
+- Android kernel `6.12.30-android16-5-g6e872b4863d6-ab13847919-4k`; SELinux `Enforcing`.
+- Read-only ADB inspection of `/sys/bus/usb/drivers/cdc_acm` lists **both** `1-1.2:1.0` and `1-1.2:1.1`, associated with the kernel CDC ACM driver. This is positive evidence that the kernel has bound both interfaces; direct symlink target `driver` reads remain denied.
+- Kernel-created character device `/dev/ttyACM0` has permissions `crw-rw---- radio radio`, major 166 minor 0. Android shell identity `uid=2000(shell)` does not have radio-group access; ordinary QA app also cannot open this TTY without privileged authorization.
+- Redmi USB device node `/dev/bus/usb/001/033` remains owned by `root:usb`. Android USB permission is granted, but both USB interfaces are already claimed by the CDC ACM kernel driver. The observed `claimInterface(control,false)=false` is consistent with that binding.
+- Steam Deck `lsusb -d 1a86:55d3` returned no device; adapter remains physically attached to Redmi, so Deck-host fallback cannot be physically validated without moving the USB connection.
+- **Decision:** no forced-detach, driver unbind, root/SELinux change, or privileged TTY access. An Android USB serial library cannot bypass an interface held by a kernel driver; matching VID/PID alone is insufficient. Safest practical alternative is to connect the adapter physically to Steam Deck and use its existing `cdc_acm` TTY with an authorized loopback/private-network forwarding component. This remains unimplemented/unverified until the USB host topology changes.
+- Existing isolated QA APK remains installed, original packages preserved. Physical transport **BLOCKED**; no vehicle communication claimed. Manual unplug/replug cycle not performed.
+
