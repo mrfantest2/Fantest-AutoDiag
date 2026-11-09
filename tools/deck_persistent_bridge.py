@@ -78,6 +78,8 @@ class DeviceState:
         if now<self.next_retry: return
         self.state="CONNECTING"
         try:
+            if not os.path.exists(self.device):
+                raise FileNotFoundError("TOPDON adapter absent")
             resolved=os.path.realpath(self.device)
             if not resolved.startswith("/dev/ttyACM"):
                 raise OSError("Unexpected serial path")
