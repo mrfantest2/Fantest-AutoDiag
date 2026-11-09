@@ -55,7 +55,7 @@ class ReadOnlyBridgeTests(unittest.TestCase):
         token = "a" * 64
         server = http.server.HTTPServer(("127.0.0.1", 0), make_handler(token, "/dev/null"))
         port = server.server_address[1]
-        task = threading.Thread(target=lambda: [server.handle_request() for _ in range(4)], daemon=True)
+        task = threading.Thread(target=lambda: [server.handle_request() for _ in range(5)], daemon=True)
         task.start()
         try:
             def request(path, method="GET", secret=None):
@@ -65,13 +65,15 @@ class ReadOnlyBridgeTests(unittest.TestCase):
                     with urllib.request.urlopen(req, timeout=3) as response:
                         return response.status, json.load(response)
                 except urllib.error.HTTPError as error:
-                    return error.code, json.load(error)
+                    with error:
+                        return error.code, json.load(error)
             self.assertEqual(request("/v1/status")[0], 401)
             code, payload = request("/v1/status", secret=token)
             self.assertEqual(code, 200)
             self.assertFalse(payload["vehicle_commands_enabled"])
             self.assertEqual(request("/v1/status", method="POST", secret=token)[0], 405)
             self.assertEqual(request("/v1/passive?seconds=999", secret=token)[0], 400)
+            self.assertEqual(request("/v1/passive?broken", secret=token)[0], 400)
         finally:
             task.join(timeout=3)
             server.server_close()
