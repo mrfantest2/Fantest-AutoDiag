@@ -1,0 +1,19 @@
+[Unit]
+Description=Fantest TOPDON read-only private bridge
+After=default.target
+StartLimitIntervalSec=120
+StartLimitBurst=6
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /home/SD/Downloads/redmi-qa/deck_persistent_bridge.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=fantest-topdon-bridge
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=20
+[Install]
+WantedBy=default.target
