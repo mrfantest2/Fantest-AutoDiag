@@ -119,7 +119,11 @@ def make_handler(token, device):
                 else:
                     self.send_json(200, inspect_device(device))
             elif url.path == "/v1/passive":
-                params = parse_qs(url.query, strict_parsing=True)
+                try:
+                    params = parse_qs(url.query, strict_parsing=True)
+                except ValueError:
+                    self.send_json(400, {"error": "invalid_duration"})
+                    return
                 if set(params) != {"seconds"} or len(params["seconds"]) != 1:
                     self.send_json(400, {"error": "invalid_duration"})
                     return
