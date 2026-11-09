@@ -49,9 +49,18 @@ public final class MainActivity extends Activity {
      final String text=outcome;final boolean ok=success;
      runOnUiThread(()->{
        inFlight.set(false);
-       if(ok){retryCount=0;lastConnected=System.currentTimeMillis();deckStatus.setText("CONNECTED · "+text+" · last="+new java.text.SimpleDateFormat("HH:mm:ss",java.util.Locale.US).format(new java.util.Date(lastConnected)));}
-       else{retryCount=Math.min(retryCount+1,6);deckStatus.setText(text);}
-       if(deckMonitoring){long base=ok?10000L:Math.min(30000L,1000L*(1L<<Math.min(retryCount,5)));long jitter=(long)(Math.random()*500L);handler.removeCallbacks(bridgePoll);handler.postDelayed(bridgePoll,base+jitter);}
+       boolean serialReady=false;
+       if(ok){
+         try{
+           org.json.JSONObject data=new org.json.JSONObject(text);
+           serialReady="CONNECTED".equals(data.optString("state")) && data.optBoolean("serial_open");
+           String state=data.optString("state","UNKNOWN");
+           String last=data.isNull("last_success")?"Never":new java.text.SimpleDateFormat("HH:mm:ss",java.util.Locale.US).format(new java.util.Date(data.optLong("last_success")*1000));
+           deckStatus.setText(state+" · TOPDON "+(data.optBoolean("device_detected")?"detected":"absent")+" · serial "+(serialReady?"ready":"unavailable")+" · last "+last+" · RX "+data.optLong("total_rx_bytes")+" bytes · protocol unresolved");
+         }catch(org.json.JSONException e){deckStatus.setText("ERROR · invalid bridge response");}
+       }else{deckStatus.setText(text);}
+       if(serialReady){retryCount=0;lastConnected=System.currentTimeMillis();}else{retryCount=Math.min(retryCount+1,6);}
+       if(deckMonitoring){long base=serialReady?10000L:Math.min(30000L,1000L*(1L<<Math.min(retryCount,5)));long jitter=(long)(Math.random()*500L);handler.removeCallbacks(bridgePoll);handler.postDelayed(bridgePoll,base+jitter);}
      });
    },"deck-readonly-qa").start();
  }
