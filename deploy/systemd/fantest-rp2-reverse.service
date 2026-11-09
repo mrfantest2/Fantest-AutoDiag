@@ -1,0 +1,7 @@
+[Unit]
+Description=Fantest RP2 private ADB reverse maintenance
+After=fantest-topdon-bridge.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /home/SD/Downloads/redmi-qa/rp2_reverse_watch.py
+NoNewPrivileges=true
