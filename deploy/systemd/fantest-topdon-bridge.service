@@ -5,10 +5,10 @@ StartLimitIntervalSec=120
 StartLimitBurst=6
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 /home/SD/Downloads/redmi-qa/deck_persistent_bridge.py
+ExecStart=/usr/bin/sg dialout -c "/usr/bin/python3 /home/SD/Downloads/redmi-qa/deck_persistent_bridge.py"
 Restart=on-failure
 RestartSec=5
-NoNewPrivileges=true
+NoNewPrivileges=false
 UMask=0077
 StandardOutput=journal
 StandardError=journal
