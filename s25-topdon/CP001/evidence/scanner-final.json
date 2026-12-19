@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Process started with PID 13200 (shell: /data/data/com.termux/files/usr/bin/bash)\nInitial output:\n237c3ba9579fb2870ab10264f4da421ca09dff686ddf3e17190cea61251bca72  /data/app/~~_4H-mIBu_kd58jedbM484A==/win.fantest.topdonbridge-rEhoq11rwjG_n1RtAcWoDA==/base.apk\n10-23 15:45:12.139 12068 13129 I CommService: Connecting to 127.0.0.1 port 35000\n10-23 15:45:12.141 12068 13129 E CommService: failed to connect to /127.0.0.1 (port 35000) from /:: (port 59102): connect failed: ECONNREFUSED (Connection refused)\ncrw-rw----. 1 system radio 166, 0 Oct 22 22:21 /dev/ttyACM0\ncrw-rw----. 1 system radio 166, 1 Oct 23 15:39 /dev/ttyACM1\nlrwxrwxrwx  1 root   root       0 Oct 23 15:39 /sys/bus/usb/devices/1-1.4:1.0/driver -> ../../../../../../../../bus/usb/drivers/cdc_acm\nlrwxrwxrwx  1 root   root       0 Oct 23 15:39 /sys/bus/usb/devices/1-1.4:1.1/driver -> ../../../../../../../../bus/usb/drivers/cdc_acm\nACTIVITY MANAGER SERVICES (dumpsys activity services)\n  (nothing)\nStarting: Intent { cmp=win.fantest.topdonbridge/.MainActivity }\nWarning: Activity not started, its current task has been brought to the front\n\n✅ Process 13200 has finished execution"
+    },
+    {
+      "type": "text",
+      "text": "\n[executed on device: localhost (07e4c70c-d03a-4333-ac2d-1c58c79dc403)]"
+    }
+  ],
+  "structuredContent": null,
+  "isError": false
+}

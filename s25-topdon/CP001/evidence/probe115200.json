@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Process started with PID 11750 (shell: /data/data/com.termux/files/usr/bin/bash)\nInitial output:\nFri Oct 23 15:37:17 GMT 2026 TARGET /dev/bus/usb/001/021 1A86:55D3; mode=bridge\nFri Oct 23 15:37:17 GMT 2026 BASELINE interface 0 driver=cdc_acm\nFri Oct 23 15:37:17 GMT 2026 BASELINE interface 1 driver=cdc_acm\nFri Oct 23 15:37:17 GMT 2026 Non-forced control claim=false\nFri Oct 23 15:37:17 GMT 2026 Session-only forced control claim=true\nFri Oct 23 15:37:17 GMT 2026 Data claim=true\nFri Oct 23 15:37:17 GMT 2026 GET_LINE_CODING result=7\nFri Oct 23 15:37:17 GMT 2026 SET_LINE_CODING 115200 8N1 result=7; DTR/RTS unchanged\nFri Oct 23 15:37:17 GMT 2026 TX adapter command=ATI bytes=4\nFri Oct 23 15:37:20 GMT 2026 IDENTIFICATION RX=\nFri Oct 23 15:37:20 GMT 2026 STOPPED: java.io.IOException: No ELM identity verified; TCP bridge NOT opened\nFri Oct 23 15:37:20 GMT 2026 RESTORE line coding result=7\nFri Oct 23 15:37:20 GMT 2026 RELEASE data=true\nFri Oct 23 15:37:20 GMT 2026 RELEASE control=true\nFri Oct 23 15:37:20 GMT 2026 RESTORE VERIFY interface 0 bound=true\nFri Oct 23 15:37:20 GMT 2026 RESTORE VERIFY interface 1 bound=true\nFri Oct 23 15:37:20 GMT 2026 SESSION CLOSED. If cdc_acm restore failed, reconnect only the TOPDON USB cable.\nlrwxrwxrwx 1 root root 0 Oct 23 15:37 /sys/bus/usb/devices/1-1.4:1.0/driver -> ../../../../../../../../bus/usb/drivers/cdc_acm\nlrwxrwxrwx 1 root root 0 Oct 23 15:37 /sys/bus/usb/devices/1-1.4:1.1/driver -> ../../../../../../../../bus/usb/drivers/cdc_acm\n\n✅ Process 11750 has finished execution"
+    },
+    {
+      "type": "text",
+      "text": "\n[executed on device: localhost (07e4c70c-d03a-4333-ac2d-1c58c79dc403)]"
+    }
+  ],
+  "structuredContent": null,
+  "isError": false
+}

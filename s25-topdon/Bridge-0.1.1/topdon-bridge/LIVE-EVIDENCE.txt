@@ -1,0 +1,86 @@
+Process started with PID 13411 (shell: /data/data/com.termux/files/usr/bin/bash)
+Initial output:
+15:34:06 Original control driver=/sys/bus/usb/drivers/cdc_acm
+15:34:06 OPEN /dev/bus/usb/001/021 permission=true
+15:34:06 Control non-forced claim=false
+15:34:06 Control forced claim=true
+15:34:06 Data claim=true
+15:34:06 PASS: both interfaces claimed; zero control/bulk payload sent
+15:34:06 Release data=true
+15:34:06 Release control=true
+15:34:06 Reattach original cdc_acm result=-16
+15:34:06 Session ended; verify tty and sysfs binding externally
+15:34:16 Original control driver=/sys/bus/usb/drivers/cdc_acm
+15:34:16 OPEN /dev/bus/usb/001/021 permission=true
+15:34:16 Control non-forced claim=false
+15:34:16 Control forced claim=true
+15:34:16 Data claim=true
+15:34:16 Original line coding=80 25 00 00 00 00 08 
+15:34:16 IDENTIFY baud=115200; only ATI, no vehicle request
+15:34:19 ATI response=
+15:34:19 PROTOCOL UNVERIFIED: TCP bridge remains closed; no emulated ELM response
+15:34:19 Restore line coding result=7
+15:34:19 Release data=true
+15:34:19 Release control=true
+15:34:19 Reattach original cdc_acm result=-16
+15:34:19 Session ended; verify tty and sysfs binding externally
+15:34:44 Original control driver=/sys/bus/usb/drivers/cdc_acm
+15:34:44 OPEN /dev/bus/usb/001/021 permission=true
+15:34:44 Control non-forced claim=false
+15:34:44 Control forced claim=true
+15:34:44 Data claim=true
+15:34:44 Original line coding=80 25 00 00 00 00 08 
+15:34:44 IDENTIFY baud=38400; only ATI, no vehicle request
+15:34:47 ATI response=
+15:34:47 PROTOCOL UNVERIFIED: TCP bridge remains closed; no emulated ELM response
+15:34:47 Restore line coding result=7
+15:34:47 Release data=true
+15:34:47 Release control=true
+15:34:47 Reattach original cdc_acm result=-16
+15:34:47 Session ended; verify tty and sysfs binding externally
+15:48:26 Original control driver=/sys/bus/usb/drivers/cdc_acm
+15:48:26 OPEN /dev/bus/usb/001/021 permission=true
+15:48:26 Control non-forced claim=false
+15:48:26 Control forced claim=true
+15:48:26 Data claim=true
+15:48:26 Original line coding=80 25 00 00 00 00 08 
+15:48:26 IDENTIFY baud=9600; only ATI, no vehicle request
+15:48:26 USB TX ATI bytes=4/4
+15:48:30 ATI response=
+15:48:30 PROTOCOL UNVERIFIED: TCP bridge remains closed; no emulated ELM response
+15:48:30 Restore line coding result=7
+15:48:30 Line coding readback restored=true 80 25 00 00 00 00 08 
+15:48:30 Release data=true
+15:48:30 Release control=true
+15:48:30 Kernel driver already rebound after release
+15:48:30 Session ended; verify tty and sysfs binding externally
+15:48:46 Original control driver=/sys/bus/usb/drivers/cdc_acm
+15:48:46 OPEN /dev/bus/usb/001/021 permission=true
+15:48:46 Control non-forced claim=false
+15:48:46 Control forced claim=true
+15:48:46 Data claim=true
+15:48:46 Original line coding=80 25 00 00 00 00 08 
+15:48:46 IDENTIFY baud=9600; only ATI, no vehicle request
+15:48:46 USB TX ATI bytes=4/4
+15:48:50 ATI response=
+15:48:50 PROTOCOL UNVERIFIED: TCP bridge remains closed; no emulated ELM response
+15:48:50 Restore line coding result=7
+15:48:50 Line coding readback restored=true 80 25 00 00 00 00 08 
+15:48:50 Release data=true
+15:48:50 Release control=true
+15:48:50 Kernel driver already rebound after release
+15:48:50 Session ended; verify tty and sysfs binding externally
+../../../../../../../../bus/usb/drivers/cdc_acm
+../../../../../../../../bus/usb/drivers/cdc_acm
+crw-rw---- 1 system radio 166,   0 2026-10-22 22:21 /dev/ttyACM0
+crw-rw---- 1 system radio 166,   1 2026-10-23 15:48 /dev/ttyACM1
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  (nothing)
+    versionName=2.3
+    versionName=0.1.1
+TCP check: ECONNREFUSED
+/data/data/com.termux/files/home/fantest-apks/topdon-bridge-0.1.1.apk: 1 file pushed, 0 skipped. 53.7 MB/s (20941 bytes in 0.000s)
+
+✅ Process 13411 has finished execution
+
+[executed on device: localhost (07e4c70c-d03a-4333-ac2d-1c58c79dc403)]

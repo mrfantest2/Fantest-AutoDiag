@@ -1,0 +1,14 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Process started with PID 11639 (shell: /data/data/com.termux/files/usr/bin/bash)\nInitial output:\nFri Oct 23 15:35:50 GMT 2026 TARGET /dev/bus/usb/001/021 1A86:55D3; mode=passive\nFri Oct 23 15:35:50 GMT 2026 BASELINE interface 0 driver=cdc_acm\nFri Oct 23 15:35:50 GMT 2026 BASELINE interface 1 driver=cdc_acm\nFri Oct 23 15:35:50 GMT 2026 Non-forced control claim=false\nFri Oct 23 15:35:50 GMT 2026 Session-only forced control claim=true\nFri Oct 23 15:35:50 GMT 2026 Data claim=true\nFri Oct 23 15:35:55 GMT 2026 PASSIVE COMPLETE bytes=0; no line coding or payload transmitted\nFri Oct 23 15:35:55 GMT 2026 RELEASE data=true\nFri Oct 23 15:35:55 GMT 2026 RELEASE control=true\nFri Oct 23 15:35:55 GMT 2026 RESTORE VERIFY interface 0 bound=true\nFri Oct 23 15:35:55 GMT 2026 RESTORE VERIFY interface 1 bound=true\nFri Oct 23 15:35:55 GMT 2026 SESSION CLOSED. If cdc_acm restore failed, reconnect only the TOPDON USB cable.\n\n✅ Process 11639 has finished execution"
+    },
+    {
+      "type": "text",
+      "text": "\n[executed on device: localhost (07e4c70c-d03a-4333-ac2d-1c58c79dc403)]"
+    }
+  ],
+  "structuredContent": null,
+  "isError": false
+}
