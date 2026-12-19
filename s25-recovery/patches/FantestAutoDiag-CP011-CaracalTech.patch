@@ -1,0 +1,470 @@
+diff --git a/FANTEST-CHANGES.md b/FANTEST-CHANGES.md
+index 71b86d5..ea36cc7 100644
+--- a/FANTEST-CHANGES.md
++++ b/FANTEST-CHANGES.md
+@@ -14,3 +14,6 @@ Fantest AutoDiag 0.1.0-core, derived from AndrOBD V2.7.10 by fr3ts0n and contrib
+ 
+ 
+ 0.6.0-cp006-bluetooth: Classic inquiry and Android system pairing; BLE discovery with service/RSSI evidence; bounded discovery/connect timeouts; cancellation and user-driven reconnection; ELM327/STN identity and read-only outbound command guard. Hardened legacy scanner startup, replaced the oversized logo with an honest offline diagnostic workspace, and labelled simulated/saved/cached data. 153 JVM tests pass; Deck-only UI and discovery evidence documented in docs/qa/2026-10-24-cp006-bluetooth-integration.md. Physical OBD/vehicle and enhanced brand compatibility remain unverified.
++
++
++0.8.1-cp011-caracaltech (2026-10-25, modified by CaracalTech Motors (caracaltechmotors.com)): read-only adapter guard extended from Bluetooth to the USB serial and Wi-Fi transports; wire policy allows manufacturer read services (KWP 12/13/17/18/1A/21, UDS 19/22, 3E, session 10 01/03 only) and keeps writes, actuators, clearing, security access and programming blocked; DBC Motorola start-bit decoding fixed; hardware probes moved to debug builds; overlay permission removed; armeabi-v7a added. See NOTICE-CaracalTech.md.
+diff --git b/NOTICE-CaracalTech.md b/NOTICE-CaracalTech.md
+new file mode 100644
+index 0000000..947b239
+--- /dev/null
++++ b/NOTICE-CaracalTech.md
+@@ -0,0 +1,38 @@
++# Modification notice: CaracalTech Motors
++
++This work is a modified version of **Fantest AutoDiag CP011** (Git HEAD `3e175e720c465f60a32e1a849542759a2d28f395`
++plus CP011 overlays), itself derived from **AndrOBD V2.7.10** by fr3ts0n and contributors, licensed under the
++**GNU General Public License v3.0** (see `LICENSE`). All original copyright and licence notices are retained.
++
++**Modified by:** CaracalTech Motors · https://caracaltechmotors.com
++**Date of modification:** 2026-10-25
++**Version:** 0.8.1-cp011-caracaltech (versionCode 11)
++
++## What changed
++
++| # | Change | Files |
++|---|---|---|
++| 1 | The adapter-identity gate and read-only command guard, previously Bluetooth-only, now also protect the **USB serial** and **Wi-Fi** transports. | `UsbCommService.java`, `NetworkCommService.java` |
++| 2 | Wire policy `isSafeRequest()` allows manufacturer **read** services: KWP `12 13 17 18 1A 21`, UDS `19 22`, `3E`, and `10` limited to sub-function `01`/`03`. Still blocked: `04 08 10 02 11 14 27 28 2C 2E 2F 30 31 34-37 3B 3D 85 87` and anything unknown. | `BluetoothAdapterPolicy.java`, `BluetoothIdentityGate.java` |
++| 3 | `CanSignalDecoder.bigEndian()` fixed to real DBC Motorola start-bit numbering (it decoded `7\|16@0+` on `12 34` as `0x1A2B`; now `0x1234`). | `CanSignalDecoder.java` |
++| 4 | Hard-coded-MAC hardware probes (`ElmCompatibilityProbeActivity`, `TopdonSdpProbeActivity`, `TopdonRfcommProbeActivity`) declared in a **debug-only** manifest; release builds no longer contain exported probe entry points. | `src/main/AndroidManifest.xml`, `src/debug/AndroidManifest.xml` |
++| 5 | `SYSTEM_ALERT_WINDOW` removed at manifest merge (no code in this source draws overlays). | `src/main/AndroidManifest.xml` |
++| 6 | `armeabi-v7a` added so the APK installs on 32-bit ARM devices (tablets, head units). | `androbd/build.gradle`, `jni/Application.mk` |
++| 7 | Modification notice in the in-app Open Source card. | `GarageActivity.java` |
++| 8 | New regression tests: `wirePolicyAllowsReadsOnly`, `verifiedAdapterReceivesManufacturerReadServices`, `bigEndianUsesDbcStartBits`. | `src/test/...` |
++
++## Verification status (be precise)
++
++- **Verified:** the changed pure-Java logic (policy, identity gate, command writer, CAN decoder) and all related unit
++  tests compile and pass on JDK 25, against the real `library` module's `ObdProt` constants.
++- **Not verified here:** the Android build itself (no Android SDK on the modifying machine), the USB and Wi-Fi
++  service changes on a device, and any vehicle communication. Run `./gradlew :androbd:testDebugUnitTest
++  :androbd:assembleDebug` before distributing.
++- **TOPDON TopScan07DS:** still **unsupported**. On 2026-10-24 it returned 0 bytes to `ATZ` over SPP. It does not
++  respond as an ELM327 adapter; its protocol and any activation are unknown.
++
++## Source completeness
++
++The `plugin` module is a Git submodule (`https://github.com/fr3ts0n/AndrOBD-libplugin.git`) that is not included in
++this archive. Record and publish the exact submodule commit with every APK you distribute, as GPL-3.0 requires
++the complete corresponding source.
+diff --git a/androbd/build.gradle b/androbd/build.gradle
+index 97897ac..b68c48c 100644
+--- a/androbd/build.gradle
++++ b/androbd/build.gradle
+@@ -14,10 +14,10 @@ android {
+     defaultConfig {
+         applicationId 'win.fantest.autodiag.sdpdiag'
+         minSdkVersion 26
+-        ndk { abiFilters 'arm64-v8a', 'x86_64' }
++        ndk { abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86_64' }
+         targetSdkVersion 36
+-        versionCode 10
+-        versionName '0.8.0-cp011-can-workspace'
++        versionCode 11
++        versionName '0.8.1-cp011-caracaltech'
+ 
+         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+ 
+diff --git b/androbd/src/debug/AndroidManifest.xml b/androbd/src/debug/AndroidManifest.xml
+new file mode 100644
+index 0000000..0e16917
+--- /dev/null
++++ b/androbd/src/debug/AndroidManifest.xml
+@@ -0,0 +1,14 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++  Debug-only hardware probes (CaracalTech Motors (caracaltechmotors.com), 2026-10-25).
++  These activities talk to one hard-coded adapter (38:D6:E0:05:F9:D4) and are engineering tools, so they
++  are declared only in debug builds. They stay exported here so `adb shell am start` QA keeps working;
++  release builds do not contain them at all.
++-->
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
++    <application>
++        <activity android:name="com.fr3ts0n.ecu.gui.androbd.ElmCompatibilityProbeActivity" android:exported="true" />
++        <activity android:name="com.fr3ts0n.ecu.gui.androbd.TopdonSdpProbeActivity" android:exported="true" />
++        <activity android:name="com.fr3ts0n.ecu.gui.androbd.TopdonRfcommProbeActivity" android:exported="true" />
++    </application>
++</manifest>
+diff --git a/androbd/src/main/AndroidManifest.xml b/androbd/src/main/AndroidManifest.xml
+index c9b0424..4c671f9 100644
+--- a/androbd/src/main/AndroidManifest.xml
++++ b/androbd/src/main/AndroidManifest.xml
+@@ -27,6 +27,8 @@
+     <uses-permission android:name="android.permission.INTERNET" />
+     <!-- post notifications (SDK 33+) -->
+     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
++    <!-- CaracalTech Motors (caracaltechmotors.com) 2026-10-25: no code draws over other apps; drop the overlay permission a dependency merges in -->
++    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />
+     <!-- For foreground service -->
+     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+     <!-- Required for foreground service of type connectedDevice (API 34+) -->
+@@ -39,7 +41,7 @@
+         android:fullBackupContent="true"
+         android:icon="@mipmap/ic_launcher"
+         android:label="@string/app_name">
+-        <activity android:name=".ElmCompatibilityProbeActivity" android:exported="true"/><activity android:name=".CanWorkspaceActivity" android:label="Fantest CAN Workspace" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity><activity android:name=".TopdonSdpProbeActivity" android:exported="true" /><activity android:name=".TopdonRfcommProbeActivity" android:exported="true" />
++        <activity android:name=".CanWorkspaceActivity" android:label="Fantest CAN Workspace" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity><!-- TOPDON/ELM hardware probes moved to src/debug/AndroidManifest.xml (CaracalTech Motors (caracaltechmotors.com), 2026-10-25) -->
+         <activity
+             android:name=".MainActivity"
+             android:configChanges="keyboardHidden|orientation|screenSize"
+diff --git a/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/BluetoothAdapterPolicy.java b/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/BluetoothAdapterPolicy.java
+index eea70ab..f233943 100644
+--- a/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/BluetoothAdapterPolicy.java
++++ b/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/BluetoothAdapterPolicy.java
+@@ -8,7 +8,12 @@ import com.fr3ts0n.ecu.prot.obd.ObdProt;
+ import java.util.Locale;
+ import java.util.UUID;
+ 
+-/** Shared policy for adapter hints, retries and the read-only scanner surface. */
++/**
++ * Shared policy for adapter hints, retries and the read-only scanner surface.
++ *
++ * Modified 2026-10-25 by CaracalTech Motors (caracaltechmotors.com): added isSafeRequest(), the
++ * wire-level read-only check now shared by every transport (Classic, BLE, USB serial, Wi-Fi).
++ */
+ final class BluetoothAdapterPolicy {
+     static final long CONNECT_TIMEOUT_MS = 15_000L;
+     static final int MAX_RETRIES = 2;
+@@ -43,6 +48,35 @@ final class BluetoothAdapterPolicy {
+         }
+     }
+ 
++    /**
++     * Wire-level read-only check for one raw hex request (spaces already removed).
++     * Standard OBD modes go through isSafeService(). Manufacturer READ services are allowed because
++     * they cannot change ECU state, and they are what enhanced live data needs (e.g. Hyundai 21 F1,
++     * Toyota 21 01 / 21 44, UDS 22 F190 VIN):
++     *   0x12/0x13/0x17/0x18 KWP freeze-frame and DTC reads, 0x19 UDS ReadDTCInformation,
++     *   0x1A KWP ReadEcuIdentification, 0x21 KWP ReadDataByLocalIdentifier,
++     *   0x22 UDS ReadDataByIdentifier, 0x3E TesterPresent,
++     *   0x10 DiagnosticSessionControl for default (01) and extended (03) only, never programming (02).
++     * Everything else stays blocked: 04 08 11 14 27 28 2C 2E 2F 30 31 34-37 3B 3D 85 87 ...
++     */
++    static boolean isSafeRequest(String hex) {
++        if (hex == null || hex.length() < 2 || !hex.matches("[0-9A-Fa-f]+")) return false;
++        int service = Integer.parseInt(hex.substring(0, 2), 16);
++        if (isSafeService(service)) return true;
++        switch (service) {
++            case 0x12: case 0x13: case 0x17: case 0x18: case 0x19: case 0x1A:
++            case 0x21: case 0x22: case 0x3E:
++                return true;
++            case 0x10: {
++                if (hex.length() < 4) return false;
++                int sub = Integer.parseInt(hex.substring(2, 4), 16) & 0x7F;   // bit 7 = suppressPosRspMsg
++                return sub == 0x01 || sub == 0x03;
++            }
++            default:
++                return false;
++        }
++    }
++
+     static int gattWriteType(int properties) {
+         if ((properties & BluetoothGattCharacteristic.PROPERTY_WRITE) != 0) return BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT;
+         if ((properties & BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0) return BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
+diff --git a/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/BluetoothIdentityGate.java b/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/BluetoothIdentityGate.java
+index c7d1ac0..00f165f 100644
+--- a/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/BluetoothIdentityGate.java
++++ b/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/BluetoothIdentityGate.java
+@@ -3,7 +3,13 @@ package com.fr3ts0n.ecu.gui.androbd;
+ import java.util.Locale;
+ import java.util.regex.Pattern;
+ 
+-/** Verifies adapter-reported ELM/STN identity after an explicit Bluetooth connection. */
++/**
++ * Verifies adapter-reported ELM/STN identity after an explicit connection.
++ *
++ * Modified 2026-10-25 by CaracalTech Motors (caracaltechmotors.com): diagnostic requests are now
++ * checked with BluetoothAdapterPolicy.isSafeRequest() (manufacturer read services allowed, 0x10 limited
++ * to default/extended session), and the gate is used by the USB serial and Wi-Fi transports as well.
++ */
+ final class BluetoothIdentityGate {
+     enum Result { PASS_THROUGH, WAIT, VERIFIED, REJECTED }
+ 
+@@ -61,8 +67,7 @@ final class BluetoothIdentityGate {
+         if (identity == null) return false;
+         if (value.matches("AT(?:WS|PC|D|LP|DP|MA|E[01]|L[01]|S[01]|H[01]|SP[0-9A-C]|SPA[0-9A-C]|AT[012]|ST[0-9A-F]{2}|SH[0-9A-F]{3,8}|CRA(?:[0-9A-F]{3,8})?)")) return true;
+         if (!value.matches("[0-9A-F]{2,}")) return false;
+-        try { return BluetoothAdapterPolicy.isSafeService(Integer.parseInt(value.substring(0, 2), 16)); }
+-        catch (NumberFormatException e) { return false; }
++        return BluetoothAdapterPolicy.isSafeRequest(value);
+     }
+ 
+     synchronized String identity() { return identity; }
+diff --git a/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/CanSignalDecoder.java b/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/CanSignalDecoder.java
+index 17147db..c308e00 100644
+--- a/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/CanSignalDecoder.java
++++ b/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/CanSignalDecoder.java
+@@ -3,7 +3,13 @@ package com.fr3ts0n.ecu.gui.androbd;
+ import java.util.Arrays;
+ import java.util.Locale;
+ 
+-/** Pure read-only CAN frame decoding. Input is trusted only after a verified raw-CAN transport. */
++/**
++ * Pure read-only CAN frame decoding. Input is trusted only after a verified raw-CAN transport.
++ *
++ * Modified 2026-10-25 by CaracalTech Motors (caracaltechmotors.com): bigEndian() now uses real DBC
++ * Motorola start-bit numbering. It previously walked a sequential MSB0 index, so DBC start bits
++ * decoded wrong (e.g. "7|16@0+" on 12 34 returned 0x1A2B instead of 0x1234).
++ */
+ public final class CanSignalDecoder {
+  private CanSignalDecoder() {}
+  public static final class Frame {
+@@ -36,11 +42,17 @@ public final class CanSignalDecoder {
+   for(int i=0;i<bitLength;i++){int bit=startBit+i;value|=((long)((frame.payload[bit/8]>>(bit%8))&1))<<i;}
+   return signed?signExtend(value,bitLength):value;
+  }
+- /** Motorola DBC start bit numbering: bit 0 is MSB of byte zero. */
++ /**
++  * Motorola (big-endian) signal in DBC numbering ("@0"): startBit is the position of the signal's MSB in
++  * LSB0 numbering (byte*8 + bit, bit 7 = MSB of the byte), exactly as written in a DBC file. Example:
++  * "SG_ X : 7|16@0+" = byte 0 (high) + byte 1 (low). The signal then runs MSB to LSB across bytes.
++  */
+  public static long bigEndian(Frame frame,int startBit,int bitLength,boolean signed) {
+-  check(frame,startBit,bitLength);
++  if(frame==null||startBit<0||startBit>=frame.payload.length*8)throw new IllegalArgumentException("Signal outside payload");
++  int msb0=8*(startBit/8)+7-(startBit%8);           // DBC start bit -> sequential MSB0 index
++  check(frame,msb0,bitLength);
+   long value=0;
+-  for(int i=0;i<bitLength;i++){int bit=startBit+i;value=(value<<1)|((frame.payload[bit/8]>>(7-(bit%8)))&1);}
++  for(int i=0;i<bitLength;i++){int bit=msb0+i;value=(value<<1)|((frame.payload[bit/8]>>(7-(bit%8)))&1);}
+   return signed?signExtend(value,bitLength):value;
+  }
+  private static void check(Frame frame,int startBit,int bitLength) {
+diff --git a/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/GarageActivity.java b/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/GarageActivity.java
+index 0785f99..b732868 100644
+--- a/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/GarageActivity.java
++++ b/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/GarageActivity.java
+@@ -344,6 +344,9 @@ public final class GarageActivity extends Activity {
+         c.addView(label("Derived from AndrOBD V2.7.10 by fr3ts0n and contributors, GPL-3.0. Original engine, copyright and licence are retained. Complete corresponding source is available in the project repository.",16,MUTED,false));
+         addAction(c,"Source & GPL licence",()->open("https://github.com/mrfantest2/Fantest-AutoDiag"),true,"about_source");
+         addAction(c,"AndrOBD upstream",()->open("https://github.com/fr3ts0n/AndrOBD"),false,"about_upstream");
++        // CaracalTech Motors (caracaltechmotors.com) 2026-10-25: modification notice (GPL-3.0 section 5a)
++        c.addView(label("Read-only safety guard on all adapter transports and DBC signal decoder revised by CaracalTech Motors, 25 Oct 2026.",16,MUTED,false));
++        addAction(c,"CaracalTech Motors",()->open("https://caracaltechmotors.com"),false,"about_caracaltech");
+         LinearLayout status=card(page,"ENGINEERING CHECKPOINT");
+         status.addView(label("Responsive workspace preview. Live vehicle compatibility, enhanced coding, flashing and frame-time performance are not verified.",16,MUTED,false));
+     }
+diff --git a/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/NetworkCommService.java b/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/NetworkCommService.java
+index 93ce280..f163533 100644
+--- a/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/NetworkCommService.java
++++ b/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/NetworkCommService.java
+@@ -15,6 +15,8 @@
+  * Foundation, Inc., 59 Temple Place, Suite 330, Boston,
+  * MA 02111-1307 USA
+  *
++ * Modified 2026-10-25 by CaracalTech Motors (caracaltechmotors.com): Wi-Fi adapters now pass through
++ * the same adapter-identity gate and read-only command guard as the Bluetooth transports.
+  */
+ 
+ package com.fr3ts0n.ecu.gui.androbd;
+@@ -38,6 +40,8 @@ public class NetworkCommService
+ 	private Socket mSocket;
+ 	/** communication stream handler */
+ 	private final StreamHandler ser = new StreamHandler();
++	private final BluetoothIdentityGate identityGate = new BluetoothIdentityGate();
++	private final BluetoothCommandWriter guardedWriter = new BluetoothCommandWriter(identityGate, ser);
+ 	private Thread serThread;
+ 
+ 	/** default constructor */
+@@ -55,7 +59,16 @@ public class NetworkCommService
+ 	public NetworkCommService(Context context, Handler handler)
+ 	{
+ 		super(context, handler);
+-		ser.setMessageHandler(elm);
++		ser.setMessageHandler(buffer -> {
++			BluetoothIdentityGate.Result result = identityGate.onResponse(new String(buffer));
++			if (result == BluetoothIdentityGate.Result.WAIT) return 0;
++			if (result == BluetoothIdentityGate.Result.REJECTED) {
++				connectionRejected("Wi-Fi device did not report a supported ELM327/STN adapter identity. No vehicle requests were sent.");
++				return 0;
++			}
++			if (result == BluetoothIdentityGate.Result.VERIFIED) adapterIdentityVerified(identityGate.identity());
++			return elm.handleTelegram(buffer);
++		});
+ 	}
+ 
+ 	@Override
+@@ -63,7 +76,7 @@ public class NetworkCommService
+ 	{
+ 		log.fine("start");
+ 		// set up protocol handlers
+-		elm.addTelegramWriter(ser);
++		elm.addTelegramWriter(guardedWriter);
+ 		// create communication thread
+ 		serThread = new Thread(this);
+ 		serThread.start();
+@@ -73,7 +86,7 @@ public class NetworkCommService
+ 	public void stop()
+ 	{
+ 		log.fine("stop");
+-		elm.removeTelegramWriter(ser);
++		elm.removeTelegramWriter(guardedWriter);
+ 		// close socket
+ 		try
+ 		{
+@@ -88,8 +101,8 @@ public class NetworkCommService
+ 	@Override
+ 	public void write(byte[] out)
+ 	{
+-		// forward message to stream handler
+-		ser.writeTelegram(new String(out).toCharArray());
++		// forward message through the read-only guard (never straight to the socket)
++		guardedWriter.writeTelegram(new String(out).trim().toCharArray());
+ 	}
+ 
+ 	@Override
+@@ -151,6 +164,7 @@ public class NetworkCommService
+ 	 */
+ 	public void connect(Object device, int portNum)
+ 	{
++		identityGate.reset();
+ 		new ConnectThread(this, String.valueOf(device), portNum).start();
+ 	}
+ 
+diff --git a/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/UsbCommService.java b/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/UsbCommService.java
+index 09ec757..f98d4bc 100644
+--- a/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/UsbCommService.java
++++ b/androbd/src/main/java/com/fr3ts0n/ecu/gui/androbd/UsbCommService.java
+@@ -15,6 +15,8 @@
+  * Foundation, Inc., 59 Temple Place, Suite 330, Boston,
+  * MA 02111-1307 USA
+  *
++ * Modified 2026-10-25 by CaracalTech Motors (caracaltechmotors.com): USB serial adapters now pass
++ * through the same adapter-identity gate and read-only command guard as the Bluetooth transports.
+  */
+ 
+ package com.fr3ts0n.ecu.gui.androbd;
+@@ -48,6 +50,7 @@ public class UsbCommService extends CommService
+ {
+ 	private static UsbSerialPort sPort = null;
+ 	private SerialInputOutputManager mSerialIoManager;
++	private final BluetoothIdentityGate identityGate = new BluetoothIdentityGate();
+ 	public static final String INTENT_ACTION_GRANT_USB = ".GRANT_USB";
+ 
+ 	public static final String PREF_KEY_BAUDRATE = "comm_baudrate";
+@@ -87,7 +90,17 @@ public class UsbCommService extends CommService
+ 							try
+ 							{
+ 								if(!message.isEmpty())
+-								{ elm.handleTelegram(message.toCharArray()); }
++								{
++									BluetoothIdentityGate.Result gate = identityGate.onResponse(message);
++									if (gate == BluetoothIdentityGate.Result.REJECTED)
++									{
++										message = "";
++										connectionRejected("USB device did not report a supported ELM327/STN adapter identity. No vehicle requests were sent.");
++										return;
++									}
++									if (gate == BluetoothIdentityGate.Result.VERIFIED) adapterIdentityVerified(identityGate.identity());
++									if (gate != BluetoothIdentityGate.Result.WAIT) elm.handleTelegram(message.toCharArray());
++								}
+ 							}
+ 							catch (Exception ex)
+ 							{
+@@ -123,6 +136,7 @@ public class UsbCommService extends CommService
+ 	public void connect(Object device, boolean secure)
+ 	{
+ 		setState(STATE.CONNECTING);
++		identityGate.reset();
+ 		setDevice((UsbSerialPort)device);
+ 		start();
+ 	}
+@@ -266,6 +280,8 @@ public class UsbCommService extends CommService
+ 	@Override
+ 	public int writeTelegram(char[] buffer)
+ 	{
++		// read-only guard: identity first, then read-only diagnostic services only
++		if (buffer == null || !identityGate.allowsCommand(new String(buffer))) return 0;
+ 		String tgm = String.valueOf(buffer) + "\r";
+ 		write(tgm.getBytes());
+ 		return buffer.length;
+diff --git a/androbd/src/main/jni/Application.mk b/androbd/src/main/jni/Application.mk
+index b739090..e92a899 100644
+--- a/androbd/src/main/jni/Application.mk
++++ b/androbd/src/main/jni/Application.mk
+@@ -1,2 +1,2 @@
+-APP_ABI := arm64-v8a x86_64
++APP_ABI := armeabi-v7a arm64-v8a x86_64
+ APP_PLATFORM := android-26
+diff --git a/androbd/src/test/java/com/fr3ts0n/ecu/gui/androbd/BluetoothAdapterPolicyTest.java b/androbd/src/test/java/com/fr3ts0n/ecu/gui/androbd/BluetoothAdapterPolicyTest.java
+index 6d9190b..2f1e23c 100644
+--- a/androbd/src/test/java/com/fr3ts0n/ecu/gui/androbd/BluetoothAdapterPolicyTest.java
++++ b/androbd/src/test/java/com/fr3ts0n/ecu/gui/androbd/BluetoothAdapterPolicyTest.java
+@@ -21,6 +21,17 @@ public class BluetoothAdapterPolicyTest {
+         assertFalse(BluetoothAdapterPolicy.isSafeService(ObdProt.OBD_SVC_CTRL_MODE));
+     }
+ 
++    // CaracalTech Motors (caracaltechmotors.com) 2026-10-25: wire-level read-only policy shared by all transports.
++    @Test public void wirePolicyAllowsReadsOnly() {
++        for (String ok : new String[]{"0100", "010C1", "03", "0902", "0A", "2101", "21F1", "22F190", "190209",
++                                      "1A90", "12", "13", "1700", "1800FF00", "3E80", "1001", "1003", "1081"})
++            assertTrue(ok, BluetoothAdapterPolicy.isSafeRequest(ok));
++        for (String bad : new String[]{"04", "0801", "1002", "1082", "10", "1101", "14FFFFFF", "2701", "2801",
++                                       "2C0101", "2E123400", "2F010103", "301F0080", "31010001", "3401", "3601",
++                                       "3701", "3B01", "3D", "8502", "87", "", "0", "XY", null})
++            assertFalse(String.valueOf(bad), BluetoothAdapterPolicy.isSafeRequest(bad));
++    }
++
+     @Test public void retryIsBoundedAndBacksOff() {
+         assertEquals(500L, BluetoothAdapterPolicy.retryDelayMs(0));
+         assertEquals(1500L, BluetoothAdapterPolicy.retryDelayMs(1));
+diff --git a/androbd/src/test/java/com/fr3ts0n/ecu/gui/androbd/BluetoothCommandWriterTest.java b/androbd/src/test/java/com/fr3ts0n/ecu/gui/androbd/BluetoothCommandWriterTest.java
+index 24ca8f3..e17777d 100644
+--- a/androbd/src/test/java/com/fr3ts0n/ecu/gui/androbd/BluetoothCommandWriterTest.java
++++ b/androbd/src/test/java/com/fr3ts0n/ecu/gui/androbd/BluetoothCommandWriterTest.java
+@@ -38,6 +38,20 @@ public class BluetoothCommandWriterTest {
+             assertEquals(value, 0, writer.writeTelegram(value.toCharArray()));
+         assertEquals(List.of("ATI"), serial.sent);
+     }
++    // CaracalTech Motors (caracaltechmotors.com) 2026-10-25: manufacturer READ services pass; session limited to default/extended.
++    @Test public void verifiedAdapterReceivesManufacturerReadServices() {
++        BluetoothIdentityGate gate = new BluetoothIdentityGate();
++        RecordingWriter serial = new RecordingWriter();
++        BluetoothCommandWriter writer = new BluetoothCommandWriter(gate, serial);
++        writer.writeTelegram("ATI".toCharArray()); gate.onResponse("ELM327v1.5");
++        for (String value : new String[]{"21F1", "2101", "2144", "22F190", "1902FF", "1A90", "1800FF00", "3E00",
++                                         "1001", "1003", "1083", "ATSH7E0"})
++            assertEquals(value, value.length(), writer.writeTelegram(value.toCharArray()));
++        for (String value : new String[]{"1002", "1082", "10", "1401", "2EF19011", "2F010103", "301F0080",
++                                         "3101FF00", "3401", "3601", "2C01", "2801", "8502", "3B01"})
++            assertEquals(value, 0, writer.writeTelegram(value.toCharArray()));
++    }
++
+     @Test public void reconnectRequiresFreshAdapterIdentity() {
+         BluetoothIdentityGate gate = new BluetoothIdentityGate();
+         RecordingWriter serial = new RecordingWriter();
+diff --git a/androbd/src/test/java/com/fr3ts0n/ecu/gui/androbd/CanSignalDecoderTest.java b/androbd/src/test/java/com/fr3ts0n/ecu/gui/androbd/CanSignalDecoderTest.java
+index e3ba944..fd30809 100644
+--- a/androbd/src/test/java/com/fr3ts0n/ecu/gui/androbd/CanSignalDecoderTest.java
++++ b/androbd/src/test/java/com/fr3ts0n/ecu/gui/androbd/CanSignalDecoderTest.java
+@@ -16,12 +16,22 @@ public class CanSignalDecoderTest {
+  }
+  @Test public void extractsBigEndian() {
+   CanSignalDecoder.Frame f=CanSignalDecoder.parse(3,"123","12 34",false);
+-  assertEquals(0x1234,CanSignalDecoder.bigEndian(f,0,16,false));
++  assertEquals(0x1234,CanSignalDecoder.bigEndian(f,7,16,false));   // DBC "7|16@0+"
++ }
++ // CaracalTech Motors (caracaltechmotors.com) 2026-10-25: DBC Motorola start bits, checked against the DBC sawtooth rule.
++ @Test public void bigEndianUsesDbcStartBits() {
++  CanSignalDecoder.Frame f=CanSignalDecoder.parse(5,"1C4","12 34 56 78 90 AB CD EF",false);
++  assertEquals(0x1234,CanSignalDecoder.bigEndian(f,7,16,false));    // "7|16@0+"  bytes 0-1
++  assertEquals(0x567,CanSignalDecoder.bigEndian(f,23,12,false));    // "23|12@0+" byte 2 + top nibble of byte 3
++  assertEquals(0x78,CanSignalDecoder.bigEndian(f,31,8,false));      // "31|8@0+"  byte 3
++  assertEquals(0x7,CanSignalDecoder.bigEndian(f,30,3,false));       // "30|3@0+"  bits 6..4 of byte 3 (0x78)
++  assertThrows(IllegalArgumentException.class,()->CanSignalDecoder.bigEndian(f,63,16,false)); // runs past byte 7
++  assertThrows(IllegalArgumentException.class,()->CanSignalDecoder.bigEndian(f,64,1,false));
+  }
+  @Test public void handlesSignedFields() {
+   CanSignalDecoder.Frame f=CanSignalDecoder.parse(4,"123","FF",false);
+   assertEquals(-1,CanSignalDecoder.littleEndian(f,0,8,true));
+-  assertEquals(-1,CanSignalDecoder.bigEndian(f,0,8,true));
++  assertEquals(-1,CanSignalDecoder.bigEndian(f,7,8,true));
+  }
+  @Test public void validatesPayloadAndIdentifiers() {
+   assertThrows(IllegalArgumentException.class,()->CanSignalDecoder.parse(1,"800","00",false));

@@ -1,0 +1,110 @@
+{
+  "deck": [
+    {
+      "check": "Connection opens",
+      "passed": true
+    },
+    {
+      "check": "Connection system Back returns Garage",
+      "passed": true
+    },
+    {
+      "check": "Resources opens",
+      "passed": true
+    },
+    {
+      "check": "Resources system Back returns Garage",
+      "passed": true
+    },
+    {
+      "check": "About opens",
+      "passed": true
+    },
+    {
+      "check": "About system Back returns Garage",
+      "passed": true
+    },
+    {
+      "check": "Profile dialog opens",
+      "passed": true
+    },
+    {
+      "check": "Profile cancellation returns Garage",
+      "passed": true
+    },
+    {
+      "check": "Chinese-brand resource chooser opens",
+      "passed": true
+    },
+    {
+      "check": "Resource chooser and tab back paths",
+      "passed": true
+    },
+    {
+      "check": "Original scanner launched",
+      "passed": true
+    },
+    {
+      "check": "USB bridge launch",
+      "passed": true
+    },
+    {
+      "check": "Workspace reachable after bridge",
+      "passed": true
+    }
+  ],
+  "s25": [
+    {
+      "check": "Connection opens",
+      "passed": true
+    },
+    {
+      "check": "Connection system Back returns Garage",
+      "passed": true
+    },
+    {
+      "check": "Resources opens",
+      "passed": true
+    },
+    {
+      "check": "Resources system Back returns Garage",
+      "passed": true
+    },
+    {
+      "check": "About opens",
+      "passed": true
+    },
+    {
+      "check": "About system Back returns Garage",
+      "passed": true
+    },
+    {
+      "check": "Profile dialog opens",
+      "passed": true
+    },
+    {
+      "check": "Profile cancellation returns Garage",
+      "passed": true
+    },
+    {
+      "check": "Chinese-brand resource chooser opens",
+      "passed": true
+    },
+    {
+      "check": "Resource chooser and tab back paths",
+      "passed": true
+    },
+    {
+      "check": "Original scanner foreground after permission dismissal",
+      "passed": true
+    },
+    {
+      "check": "USB bridge foreground",
+      "passed": true
+    },
+    {
+      "check": "Workspace reachable after bridge",
+      "passed": true
+    }
+  ]
+}

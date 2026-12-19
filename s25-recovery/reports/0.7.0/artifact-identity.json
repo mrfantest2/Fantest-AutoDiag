@@ -1,0 +1,13 @@
+{
+  "source_commit": "8e214766be6ccb9768384af3d1903d412dfa886b",
+  "artifacts": {
+    "Fantest-AutoDiag-0.7.0-cp009-source.zip": {
+      "bytes": 62452970,
+      "sha256": "7d117633fa040d9499e85648440286a30fe16a873f511a1f91091283e1d1efb8"
+    },
+    "Fantest-AutoDiag-0.7.0-cp009-workspace.apk": {
+      "bytes": 2982381,
+      "sha256": "e8ecfb106d9cce09e493740bc6c9ec4557894cfdf5426a98d30e1a5c2ab79e7c"
+    }
+  }
+}
